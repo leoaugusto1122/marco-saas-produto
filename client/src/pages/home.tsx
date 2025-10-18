@@ -112,6 +112,7 @@ export default function Home() {
                 size="lg" 
                 className="px-8 py-6 text-lg w-full sm:w-auto"
                 data-testid="button-autonomo"
+                onClick={() => window.location.href = "/autonomo-placeholder"}
               >
                 Sou Profissional Autônomo
               </Button>
@@ -120,6 +121,7 @@ export default function Home() {
                 variant="outline"
                 className="px-8 py-6 text-lg w-full sm:w-auto"
                 data-testid="button-empresa"
+                onClick={() => window.location.href = "/register"}
               >
                 Sou Empresa / Clínica
               </Button>

@@ -1,37 +1,51 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type Company, type InsertCompany } from "@shared/schema";
 import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Company methods
+  getCompany(id: string): Promise<Company | undefined>;
+  getCompanyByEmail(email: string): Promise<Company | undefined>;
+  getCompanyByCNPJ(cnpj: string): Promise<Company | undefined>;
+  createCompany(company: InsertCompany): Promise<Company>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private companies: Map<string, Company>;
 
   constructor() {
-    this.users = new Map();
+    this.companies = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getCompany(id: string): Promise<Company | undefined> {
+    return this.companies.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async getCompanyByEmail(email: string): Promise<Company | undefined> {
+    return Array.from(this.companies.values()).find(
+      (company) => company.email === email,
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async getCompanyByCNPJ(cnpj: string): Promise<Company | undefined> {
+    return Array.from(this.companies.values()).find(
+      (company) => company.cnpj === cnpj,
+    );
+  }
+
+  async createCompany(insertCompany: InsertCompany): Promise<Company> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const hashedPassword = await bcrypt.hash(insertCompany.password, 10);
+    const company: Company = {
+      ...insertCompany,
+      id,
+      password: hashedPassword,
+      logoUrl: insertCompany.logoUrl || null,
+      userType: 'company',
+      createdAt: new Date(),
+    };
+    this.companies.set(id, company);
+    return company;
   }
 }
 

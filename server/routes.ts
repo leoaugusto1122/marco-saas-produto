@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertCompanySchema } from "@shared/schema";
 import bcrypt from "bcryptjs";
 import { fromZodError } from "zod-validation-error";
+import { randomBytes } from "crypto";
 
 declare module "express-session" {
   interface SessionData {
@@ -16,8 +17,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Registration endpoint
   app.post("/api/register", async (req: Request, res: Response) => {
     try {
-      // Validate request body
-      const validatedData = insertCompanySchema.parse(req.body);
+      // Extract branches from request body
+      const { branches: branchesData, ...companyData } = req.body;
+      
+      // Validate company data
+      const validatedData = insertCompanySchema.parse(companyData);
 
       // Check if email already exists
       const existingEmail = await storage.getCompanyByEmail(validatedData.email);
@@ -35,8 +39,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Create company
-      const { company, branches } = await storage.createCompany(validatedData);
+      // Create company with optional branches
+      const { company, branches } = await storage.createCompany(validatedData, branchesData);
 
       // Set session
       req.session.companyId = company.id;
@@ -139,6 +143,154 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Get user error:", error);
       return res.status(500).json({ 
         error: "Erro ao buscar dados do usuário" 
+      });
+    }
+  });
+
+  // Forgot password endpoint - Request password reset
+  app.post("/api/forgot-password", async (req: Request, res: Response) => {
+    try {
+      const { email } = req.body;
+
+      if (!email) {
+        return res.status(400).json({ 
+          error: "E-mail é obrigatório" 
+        });
+      }
+
+      // Find company by email
+      const company = await storage.getCompanyByEmail(email);
+      
+      // Always return success to prevent email enumeration
+      if (!company) {
+        return res.status(200).json({ 
+          message: "Se o e-mail existir, um link de redefinição será enviado" 
+        });
+      }
+
+      // Generate reset token
+      const token = randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 3600000); // 1 hour from now
+
+      // Save token to database
+      await storage.createPasswordResetToken({
+        companyId: company.id,
+        token,
+        expiresAt,
+        used: false,
+      });
+
+      // TODO: Send email with reset link
+      // For now, we'll just log it (email integration will be set up later)
+      const resetLink = `${req.protocol}://${req.get('host')}/reset-password?token=${token}`;
+      console.log("Password reset link:", resetLink);
+      console.log("Email would be sent to:", email);
+
+      return res.status(200).json({ 
+        message: "Se o e-mail existir, um link de redefinição será enviado",
+        // In development, include the link for testing
+        ...(process.env.NODE_ENV === 'development' && { resetLink })
+      });
+    } catch (error) {
+      console.error("Forgot password error:", error);
+      return res.status(500).json({ 
+        error: "Erro ao processar solicitação. Tente novamente." 
+      });
+    }
+  });
+
+  // Validate reset token endpoint
+  app.post("/api/validate-reset-token", async (req: Request, res: Response) => {
+    try {
+      const { token } = req.body;
+
+      if (!token) {
+        return res.status(400).json({ 
+          error: "Token é obrigatório" 
+        });
+      }
+
+      const resetToken = await storage.getPasswordResetToken(token);
+
+      if (!resetToken) {
+        return res.status(400).json({ 
+          error: "Token inválido" 
+        });
+      }
+
+      if (resetToken.used) {
+        return res.status(400).json({ 
+          error: "Token já foi utilizado" 
+        });
+      }
+
+      if (new Date() > resetToken.expiresAt) {
+        return res.status(400).json({ 
+          error: "Token expirado" 
+        });
+      }
+
+      return res.status(200).json({ 
+        message: "Token válido" 
+      });
+    } catch (error) {
+      console.error("Validate token error:", error);
+      return res.status(500).json({ 
+        error: "Erro ao validar token. Tente novamente." 
+      });
+    }
+  });
+
+  // Reset password endpoint
+  app.post("/api/reset-password", async (req: Request, res: Response) => {
+    try {
+      const { token, newPassword } = req.body;
+
+      if (!token || !newPassword) {
+        return res.status(400).json({ 
+          error: "Token e nova senha são obrigatórios" 
+        });
+      }
+
+      if (newPassword.length < 6) {
+        return res.status(400).json({ 
+          error: "A senha deve ter no mínimo 6 caracteres" 
+        });
+      }
+
+      const resetToken = await storage.getPasswordResetToken(token);
+
+      if (!resetToken) {
+        return res.status(400).json({ 
+          error: "Token inválido" 
+        });
+      }
+
+      if (resetToken.used) {
+        return res.status(400).json({ 
+          error: "Token já foi utilizado" 
+        });
+      }
+
+      if (new Date() > resetToken.expiresAt) {
+        return res.status(400).json({ 
+          error: "Token expirado" 
+        });
+      }
+
+      // Update password
+      await storage.updateCompanyPassword(resetToken.companyId, newPassword);
+
+      // Mark token as used
+      await storage.markTokenAsUsed(resetToken.id);
+
+      return res.status(200).json({ 
+        message: "Senha redefinida com sucesso" 
+      });
+    } catch (error) {
+      console.error("Reset password error:", error);
+      return res.status(500).json({ 
+        error: "Erro ao redefinir senha. Tente novamente." 
       });
     }
   });

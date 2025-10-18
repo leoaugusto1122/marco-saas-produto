@@ -143,6 +143,17 @@ export default function Login() {
               {isLoading ? "Entrando..." : "Entrar"}
             </Button>
           </form>
+
+          {/* Forgot Password Link */}
+          <div className="text-center mt-4">
+            <button
+              onClick={() => setLocation("/forgot-password")}
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              data-testid="link-forgot-password"
+            >
+              Esqueci minha senha
+            </button>
+          </div>
         </Card>
 
         {/* Register Link */}

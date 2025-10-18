@@ -36,7 +36,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create company
-      const company = await storage.createCompany(validatedData);
+      const { company, branches } = await storage.createCompany(validatedData);
 
       // Set session
       req.session.companyId = company.id;
@@ -44,7 +44,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Return company without password
       const { password: _, ...companyWithoutPassword } = company;
-      return res.status(201).json(companyWithoutPassword);
+      return res.status(201).json({ company: companyWithoutPassword, branches });
     } catch (error: any) {
       if (error.name === 'ZodError') {
         const validationError = fromZodError(error);

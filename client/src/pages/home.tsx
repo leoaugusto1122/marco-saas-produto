@@ -123,7 +123,7 @@ export default function Home() {
                 data-testid="button-empresa"
                 onClick={() => window.location.href = "/register"}
               >
-                Sou Empresa / Clínica
+                Sou Empresa
               </Button>
             </div>
           </div>

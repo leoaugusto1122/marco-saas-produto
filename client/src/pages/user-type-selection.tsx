@@ -52,7 +52,7 @@ export default function UserTypeSelection() {
             </div>
           </Card>
 
-          {/* Company/Clinic */}
+          {/* Company */}
           <Card className="p-8 hover:border-primary transition-all cursor-pointer group">
             <div className="space-y-6">
               <div className="w-16 h-16 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
@@ -60,7 +60,7 @@ export default function UserTypeSelection() {
               </div>
               <div className="space-y-3">
                 <h2 className="text-2xl font-semibold text-foreground">
-                  Empresa / Clínica
+                  Empresa
                 </h2>
                 <p className="text-muted-foreground leading-relaxed">
                   Gerencie múltiplos profissionais, filiais e agendamentos em um só lugar.

@@ -850,6 +850,187 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client Routes
+  app.get("/api/clients", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const clients = await storage.getClientsByCompanyId(req.session.companyId);
+      return res.status(200).json(clients);
+    } catch (error) {
+      console.error("Error fetching clients:", error);
+      return res.status(500).json({ error: "Erro ao buscar clientes" });
+    }
+  });
+
+  app.get("/api/clients/by-cpf/:cpfCnpj", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const client = await storage.getClientByCpfCnpj(req.session.companyId, req.params.cpfCnpj);
+      return res.status(200).json(client || null);
+    } catch (error) {
+      console.error("Error fetching client by CPF/CNPJ:", error);
+      return res.status(500).json({ error: "Erro ao buscar cliente" });
+    }
+  });
+
+  app.post("/api/clients", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      // Check if client with this CPF/CNPJ already exists
+      const existingClient = await storage.getClientByCpfCnpj(req.session.companyId, req.body.cpfCnpj);
+      if (existingClient) {
+        return res.status(400).json({ error: "Cliente com este CPF/CNPJ já cadastrado" });
+      }
+
+      const client = await storage.createClient({
+        ...req.body,
+        companyId: req.session.companyId,
+      });
+      
+      return res.status(201).json(client);
+    } catch (error) {
+      console.error("Error creating client:", error);
+      return res.status(500).json({ error: "Erro ao criar cliente" });
+    }
+  });
+
+  app.put("/api/clients/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      await storage.updateClient(req.params.id, req.body);
+      const updatedClient = await storage.getClient(req.params.id);
+      
+      if (!updatedClient) {
+        return res.status(404).json({ error: "Cliente não encontrado" });
+      }
+      
+      return res.status(200).json(updatedClient);
+    } catch (error) {
+      console.error("Error updating client:", error);
+      return res.status(500).json({ error: "Erro ao atualizar cliente" });
+    }
+  });
+
+  app.delete("/api/clients/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      await storage.deleteClient(req.params.id);
+      return res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting client:", error);
+      return res.status(500).json({ error: "Erro ao excluir cliente" });
+    }
+  });
+
+  // Appointment Routes
+  app.get("/api/appointments", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const appointments = await storage.getAppointmentsByCompanyId(req.session.companyId);
+      return res.status(200).json(appointments);
+    } catch (error) {
+      console.error("Error fetching appointments:", error);
+      return res.status(500).json({ error: "Erro ao buscar agendamentos" });
+    }
+  });
+
+  app.post("/api/appointments", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const appointment = await storage.createAppointment({
+        ...req.body,
+        companyId: req.session.companyId,
+        status: req.body.status || 'pendente',
+      });
+      
+      return res.status(201).json(appointment);
+    } catch (error) {
+      console.error("Error creating appointment:", error);
+      return res.status(500).json({ error: "Erro ao criar agendamento" });
+    }
+  });
+
+  app.put("/api/appointments/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      await storage.updateAppointment(req.params.id, req.body);
+      const updatedAppointment = await storage.getAppointment(req.params.id);
+      
+      if (!updatedAppointment) {
+        return res.status(404).json({ error: "Agendamento não encontrado" });
+      }
+      
+      return res.status(200).json(updatedAppointment);
+    } catch (error) {
+      console.error("Error updating appointment:", error);
+      return res.status(500).json({ error: "Erro ao atualizar agendamento" });
+    }
+  });
+
+  app.put("/api/appointments/:id/status", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const { status } = req.body;
+      
+      if (!['pendente', 'confirmado', 'reagendamento', 'cancelado', 'no_show'].includes(status)) {
+        return res.status(400).json({ error: "Status inválido" });
+      }
+
+      await storage.updateAppointmentStatus(req.params.id, status);
+      const updatedAppointment = await storage.getAppointment(req.params.id);
+      
+      if (!updatedAppointment) {
+        return res.status(404).json({ error: "Agendamento não encontrado" });
+      }
+      
+      return res.status(200).json(updatedAppointment);
+    } catch (error) {
+      console.error("Error updating appointment status:", error);
+      return res.status(500).json({ error: "Erro ao atualizar status do agendamento" });
+    }
+  });
+
+  app.delete("/api/appointments/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      await storage.deleteAppointment(req.params.id);
+      return res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting appointment:", error);
+      return res.status(500).json({ error: "Erro ao excluir agendamento" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

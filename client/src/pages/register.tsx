@@ -12,12 +12,10 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { industries } from "@shared/schema";
-import { Calendar, Plus, X, Upload } from "lucide-react";
+import { Calendar, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { ObjectUploader } from "@/components/ObjectUploader";
-import type { UploadResult } from "@uppy/core";
 
 interface BranchFormData {
   name: string;
@@ -40,38 +38,9 @@ export default function Register() {
     phone: "",
     address: "",
   });
-  const [logoUrl, setLogoUrl] = useState<string>("");
   const [hasBranches, setHasBranches] = useState(false);
   const [branches, setBranches] = useState<BranchFormData[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const handleGetUploadParameters = async () => {
-    const response = await apiRequest("POST", "/api/objects/upload", {
-      contentType: "image/png",
-    });
-    return {
-      method: "PUT" as const,
-      url: response.url,
-    };
-  };
-
-  const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    if (result.successful && result.successful[0]) {
-      const file = result.successful[0];
-      const uploadedUrl = file.uploadURL;
-      
-      if (uploadedUrl) {
-        const objectPath = new URL(uploadedUrl).pathname;
-        const publicUrl = `/objects${objectPath}`;
-        setLogoUrl(publicUrl);
-        
-        toast({
-          title: "Logo carregado!",
-          description: "A logo foi enviada com sucesso.",
-        });
-      }
-    }
-  };
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -175,7 +144,6 @@ export default function Register() {
       // Prepare data with branches if they exist
       const submissionData = {
         ...registerData,
-        logoUrl: logoUrl || undefined,
         branches: hasBranches && branches.length > 0 
           ? branches.filter(b => b.name.trim() && b.address.trim() && b.phone.trim())
           : undefined
@@ -513,33 +481,6 @@ export default function Register() {
                   </Button>
                 </div>
               )}
-            </div>
-
-            {/* Logo Upload (Optional) */}
-            <div className="space-y-2">
-              <Label>Logo da Empresa (opcional)</Label>
-              <p className="text-sm text-muted-foreground mb-2">
-                Aceita apenas PNG, JPG e JPEG. Tamanho máximo: 5MB
-              </p>
-              <div className="flex items-center gap-4">
-                {logoUrl && (
-                  <img
-                    src={logoUrl}
-                    alt="Logo preview"
-                    className="w-20 h-20 object-cover rounded-md border"
-                    data-testid="img-logo-preview"
-                  />
-                )}
-                <ObjectUploader
-                  maxNumberOfFiles={1}
-                  maxFileSize={5242880}
-                  onGetUploadParameters={handleGetUploadParameters}
-                  onComplete={handleUploadComplete}
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  {logoUrl ? "Alterar Logo" : "Upload Logo"}
-                </ObjectUploader>
-              </div>
             </div>
 
             {/* Submit Button */}

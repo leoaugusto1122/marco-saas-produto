@@ -4,20 +4,27 @@
 Marcô is a professional scheduling management system landing page designed for autonomous professionals and businesses. The landing page showcases the system's capabilities and allows users to select their industry for customized experiences.
 
 ## Recent Changes (October 19, 2025)
+- **Configuration Screens Complete Implementation**:
+  - Perfil da Empresa: Name, phone, timezone dropdown, logo upload with preview
+  - Horário de Funcionamento: Day checkboxes, time pickers, validation (start < end)
+  - Configurações de Agendamento: Lead time, rescheduling toggle, email/WhatsApp notifications
+  - All forms use react-hook-form + Zod validation with z.coerce.number() for numeric fields
+  - Backend routes: PUT /api/company/profile, /api/company/business-hours, /api/company/appointment-settings
+  
+- **Logo Upload System**:
+  - Clean upload interface using native HTML file input (no modal UI)
+  - Accepts only PNG, JPG, JPEG files (5MB max)
+  - Available **only in Profile page** (requires authentication)
+  - Removed from registration page (users can upload after login)
+  - Direct upload to Replit Object Storage
+  - Public ACL for logo display
+  
 - **Dashboard Implementation**:
   - Created company dashboard with Shadcn sidebar component
   - 5 main menu sections: Agendamentos, Clientes, Gestão, Configurações, Relatórios
   - Expandable sub-menus for Gestão (Serviços, Profissionais) and Configurações (Gerais & Perfil, Disponibilidade, Agendamento, Locais)
   - Placeholder pages for all dashboard sections
   - Responsive sidebar layout with mobile support
-  
-- **Logo File Upload**:
-  - Integrated Replit object storage for file uploads
-  - Created ObjectUploader component using Uppy for file upload UI
-  - Added backend routes for logo upload (/api/objects/upload, /api/company-logo)
-  - Profile page now supports logo upload with preview
-  - Logos stored securely with ACL policies (public visibility)
-  - Images served through /objects/:objectPath route
 
 ## Previous Changes (October 18, 2025)
 - Updated button text from "Sou empresa / clínica" to "Sou empresa" across all pages

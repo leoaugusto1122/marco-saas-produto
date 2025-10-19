@@ -21,19 +21,20 @@ import { format } from "date-fns";
 
 interface NewAppointmentWizardProps {
   appointment?: Appointment | null;
+  preselectedClient?: Client | null;
   onClose: () => void;
   onSuccess: () => void;
 }
 
 type Step = 1 | 2 | 3 | 4;
 
-export function NewAppointmentWizard({ appointment, onClose, onSuccess }: NewAppointmentWizardProps) {
+export function NewAppointmentWizard({ appointment, preselectedClient, onClose, onSuccess }: NewAppointmentWizardProps) {
   const { toast } = useToast();
-  const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [currentStep, setCurrentStep] = useState<Step>(preselectedClient ? 2 : 1);
   
   // Step 1: Client identification
-  const [cpfCnpj, setCpfCnpj] = useState("");
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [cpfCnpj, setCpfCnpj] = useState(preselectedClient?.cpfCnpj || "");
+  const [selectedClient, setSelectedClient] = useState<Client | null>(preselectedClient || null);
   const [isNewClient, setIsNewClient] = useState(false);
   const [newClientName, setNewClientName] = useState("");
   const [newClientPhone, setNewClientPhone] = useState("");

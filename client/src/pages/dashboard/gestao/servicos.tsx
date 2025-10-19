@@ -513,9 +513,10 @@ export default function Servicos() {
                       <FormLabel>Duração (minutos) *</FormLabel>
                       <FormControl>
                         <Input
-                          {...field}
                           type="number"
                           placeholder="30"
+                          value={field.value || ''}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                           data-testid="input-service-duration"
                         />
                       </FormControl>

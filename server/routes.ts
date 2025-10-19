@@ -865,6 +865,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/clients/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const client = await storage.getClient(req.params.id);
+      if (!client || client.companyId !== req.session.companyId) {
+        return res.status(404).json({ error: "Cliente não encontrado" });
+      }
+      return res.status(200).json(client);
+    } catch (error) {
+      console.error("Error fetching client:", error);
+      return res.status(500).json({ error: "Erro ao buscar cliente" });
+    }
+  });
+
   app.get("/api/clients/by-cpf/:cpfCnpj", async (req: Request, res: Response) => {
     try {
       if (!req.session.companyId) {

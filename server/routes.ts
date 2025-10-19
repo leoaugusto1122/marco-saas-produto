@@ -539,12 +539,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { professionalIds, ...serviceData } = req.body;
-      const validatedData = insertServiceSchema.parse({
-        ...serviceData,
-        companyId: req.session.companyId,
-      });
+      const validatedData = insertServiceSchema.parse(serviceData);
 
-      const service = await storage.createService(validatedData, professionalIds);
+      const service = await storage.createService({
+        ...validatedData,
+        companyId: req.session.companyId,
+      }, professionalIds);
       const professionalIdsResult = await storage.getServiceProfessionals(service.id);
 
       return res.status(201).json({ ...service, professionalIds: professionalIdsResult });
@@ -641,12 +641,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { serviceIds, ...professionalData } = req.body;
-      const validatedData = insertProfessionalSchema.parse({
-        ...professionalData,
-        companyId: req.session.companyId,
-      });
+      const validatedData = insertProfessionalSchema.parse(professionalData);
 
-      const professional = await storage.createProfessional(validatedData, serviceIds);
+      const professional = await storage.createProfessional({
+        ...validatedData,
+        companyId: req.session.companyId,
+      }, serviceIds);
       const serviceIdsResult = await storage.getProfessionalServices(professional.id);
 
       return res.status(201).json({ ...professional, serviceIds: serviceIdsResult });

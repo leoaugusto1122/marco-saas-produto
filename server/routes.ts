@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertCompanySchema } from "@shared/schema";
+import { insertCompanySchema, insertServiceSchema, insertProfessionalSchema } from "@shared/schema";
 import bcrypt from "bcryptjs";
 import { fromZodError } from "zod-validation-error";
 import { randomBytes } from "crypto";
@@ -472,6 +472,210 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.sendStatus(404);
       }
       return res.sendStatus(500);
+    }
+  });
+
+  // ========== SERVICE ROUTES ==========
+  
+  // Get all services for authenticated company
+  app.get("/api/services", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const services = await storage.getServicesByCompanyId(req.session.companyId);
+      
+      // Get professionals for each service
+      const servicesWithProfessionals = await Promise.all(
+        services.map(async (service) => {
+          const professionalIds = await storage.getServiceProfessionals(service.id);
+          return { ...service, professionalIds };
+        })
+      );
+
+      return res.status(200).json(servicesWithProfessionals);
+    } catch (error) {
+      console.error("Error fetching services:", error);
+      return res.status(500).json({ error: "Erro ao buscar serviços" });
+    }
+  });
+
+  // Create service
+  app.post("/api/services", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const { professionalIds, ...serviceData } = req.body;
+      const validatedData = insertServiceSchema.parse({
+        ...serviceData,
+        companyId: req.session.companyId,
+      });
+
+      const service = await storage.createService(validatedData, professionalIds);
+      const professionalIdsResult = await storage.getServiceProfessionals(service.id);
+
+      return res.status(201).json({ ...service, professionalIds: professionalIdsResult });
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ error: validationError.message });
+      }
+      console.error("Error creating service:", error);
+      return res.status(500).json({ error: "Erro ao criar serviço" });
+    }
+  });
+
+  // Update service
+  app.put("/api/services/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const service = await storage.getService(req.params.id);
+      if (!service || service.companyId !== req.session.companyId) {
+        return res.status(404).json({ error: "Serviço não encontrado" });
+      }
+
+      const { professionalIds, ...serviceData } = req.body;
+      await storage.updateService(req.params.id, serviceData, professionalIds);
+
+      const updatedService = await storage.getService(req.params.id);
+      const professionalIdsResult = await storage.getServiceProfessionals(req.params.id);
+
+      return res.status(200).json({ ...updatedService, professionalIds: professionalIdsResult });
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ error: validationError.message });
+      }
+      console.error("Error updating service:", error);
+      return res.status(500).json({ error: "Erro ao atualizar serviço" });
+    }
+  });
+
+  // Delete service
+  app.delete("/api/services/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const service = await storage.getService(req.params.id);
+      if (!service || service.companyId !== req.session.companyId) {
+        return res.status(404).json({ error: "Serviço não encontrado" });
+      }
+
+      await storage.deleteService(req.params.id);
+      return res.status(200).json({ message: "Serviço excluído com sucesso" });
+    } catch (error) {
+      console.error("Error deleting service:", error);
+      return res.status(500).json({ error: "Erro ao excluir serviço" });
+    }
+  });
+
+  // ========== PROFESSIONAL ROUTES ==========
+  
+  // Get all professionals for authenticated company
+  app.get("/api/professionals", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const professionals = await storage.getProfessionalsByCompanyId(req.session.companyId);
+      
+      // Get services for each professional
+      const professionalsWithServices = await Promise.all(
+        professionals.map(async (professional) => {
+          const serviceIds = await storage.getProfessionalServices(professional.id);
+          return { ...professional, serviceIds };
+        })
+      );
+
+      return res.status(200).json(professionalsWithServices);
+    } catch (error) {
+      console.error("Error fetching professionals:", error);
+      return res.status(500).json({ error: "Erro ao buscar profissionais" });
+    }
+  });
+
+  // Create professional
+  app.post("/api/professionals", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const { serviceIds, ...professionalData } = req.body;
+      const validatedData = insertProfessionalSchema.parse({
+        ...professionalData,
+        companyId: req.session.companyId,
+      });
+
+      const professional = await storage.createProfessional(validatedData, serviceIds);
+      const serviceIdsResult = await storage.getProfessionalServices(professional.id);
+
+      return res.status(201).json({ ...professional, serviceIds: serviceIdsResult });
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ error: validationError.message });
+      }
+      console.error("Error creating professional:", error);
+      return res.status(500).json({ error: "Erro ao criar profissional" });
+    }
+  });
+
+  // Update professional
+  app.put("/api/professionals/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const professional = await storage.getProfessional(req.params.id);
+      if (!professional || professional.companyId !== req.session.companyId) {
+        return res.status(404).json({ error: "Profissional não encontrado" });
+      }
+
+      const { serviceIds, ...professionalData } = req.body;
+      await storage.updateProfessional(req.params.id, professionalData, serviceIds);
+
+      const updatedProfessional = await storage.getProfessional(req.params.id);
+      const serviceIdsResult = await storage.getProfessionalServices(req.params.id);
+
+      return res.status(200).json({ ...updatedProfessional, serviceIds: serviceIdsResult });
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ error: validationError.message });
+      }
+      console.error("Error updating professional:", error);
+      return res.status(500).json({ error: "Erro ao atualizar profissional" });
+    }
+  });
+
+  // Delete professional
+  app.delete("/api/professionals/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const professional = await storage.getProfessional(req.params.id);
+      if (!professional || professional.companyId !== req.session.companyId) {
+        return res.status(404).json({ error: "Profissional não encontrado" });
+      }
+
+      await storage.deleteProfessional(req.params.id);
+      return res.status(200).json({ message: "Profissional excluído com sucesso" });
+    } catch (error) {
+      console.error("Error deleting professional:", error);
+      return res.status(500).json({ error: "Erro ao excluir profissional" });
     }
   });
 

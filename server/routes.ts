@@ -781,6 +781,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/branches/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const branch = await storage.updateBranch(req.params.id, req.body);
+      if (!branch) {
+        return res.status(404).json({ error: "Filial não encontrada" });
+      }
+      return res.status(200).json(branch);
+    } catch (error) {
+      console.error("Error updating branch:", error);
+      return res.status(500).json({ error: "Erro ao atualizar filial" });
+    }
+  });
+
+  app.delete("/api/branches/:id", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const success = await storage.deleteBranch(req.params.id);
+      if (!success) {
+        return res.status(404).json({ error: "Filial não encontrada" });
+      }
+      return res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting branch:", error);
+      return res.status(500).json({ error: "Erro ao excluir filial" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

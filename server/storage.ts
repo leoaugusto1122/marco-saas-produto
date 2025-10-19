@@ -39,6 +39,8 @@ export interface IStorage {
   // Branch methods
   getBranchesByCompanyId(companyId: string): Promise<Branch[]>;
   createBranch(branch: InsertBranch): Promise<Branch>;
+  updateBranch(id: string, branch: Partial<InsertBranch>): Promise<Branch | undefined>;
+  deleteBranch(id: string): Promise<boolean>;
   
   // Password Reset Token methods
   createPasswordResetToken(token: InsertPasswordResetToken): Promise<PasswordResetToken>;
@@ -111,6 +113,14 @@ export class MemStorage implements IStorage {
       timezone: insertCompany.timezone || "America/Sao_Paulo",
       hasBranches: branchesData && branchesData.length > 0 ? true : false,
       userType: 'company',
+      businessHours: insertCompany.businessHours || null,
+      minLeadTimeMinutes: insertCompany.minLeadTimeMinutes || 30,
+      allowRescheduling: insertCompany.allowRescheduling !== undefined ? insertCompany.allowRescheduling : true,
+      reschedulingLimitHours: insertCompany.reschedulingLimitHours || 24,
+      emailNotificationsEnabled: insertCompany.emailNotificationsEnabled !== undefined ? insertCompany.emailNotificationsEnabled : true,
+      emailNotificationMinutes: insertCompany.emailNotificationMinutes || 60,
+      whatsappNotificationsEnabled: insertCompany.whatsappNotificationsEnabled || false,
+      whatsappNotificationMinutes: insertCompany.whatsappNotificationMinutes || 60,
       createdAt: new Date(),
     };
     this.companies.set(id, company);
@@ -142,6 +152,25 @@ export class MemStorage implements IStorage {
     };
     this.branches.set(id, branch);
     return branch;
+  }
+
+  async updateBranch(id: string, updateData: Partial<InsertBranch>): Promise<Branch | undefined> {
+    const branch = this.branches.get(id);
+    if (!branch) return undefined;
+    
+    const updated: Branch = {
+      ...branch,
+      ...updateData,
+      id: branch.id,
+      companyId: branch.companyId,
+      createdAt: branch.createdAt,
+    };
+    this.branches.set(id, updated);
+    return updated;
+  }
+
+  async deleteBranch(id: string): Promise<boolean> {
+    return this.branches.delete(id);
   }
 
   async createPasswordResetToken(insertToken: InsertPasswordResetToken): Promise<PasswordResetToken> {
@@ -237,6 +266,7 @@ export class MemStorage implements IStorage {
       description: insertService.description || null,
       imageUrl: insertService.imageUrl || null,
       isActive: insertService.isActive !== undefined ? insertService.isActive : true,
+      price: String(insertService.price),
       createdAt: new Date(),
     };
     this.services.set(id, service);

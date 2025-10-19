@@ -131,6 +131,35 @@ export default function Profissionais() {
     },
   });
 
+  const toggleProfessionalActiveMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      // Get the current professional to preserve all its data
+      const professional = professionals.find(p => p.id === id);
+      if (!professional) throw new Error("Profissional não encontrado");
+      
+      return apiRequest("PUT", `/api/professionals/${id}`, {
+        ...professional,
+        isActive,
+      });
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/professionals"] });
+      toast({
+        title: variables.isActive ? "Profissional ativado!" : "Profissional inativado!",
+        description: variables.isActive 
+          ? "O profissional está ativo e aparecerá no agendamento público." 
+          : "O profissional foi inativado e não aparecerá no agendamento público.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: error.message || "Erro ao alterar status do profissional.",
+      });
+    },
+  });
+
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -380,6 +409,15 @@ export default function Profissionais() {
                 >
                   <Edit className="w-4 h-4 mr-1" />
                   Editar
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toggleProfessionalActiveMutation.mutate({ id: professional.id, isActive: !professional.isActive })}
+                  disabled={toggleProfessionalActiveMutation.isPending}
+                  data-testid={`button-toggle-professional-${professional.id}`}
+                >
+                  {professional.isActive ? 'Inativar' : 'Ativar'}
                 </Button>
                 <Button
                   variant="outline"

@@ -154,6 +154,35 @@ export default function Servicos() {
     },
   });
 
+  const toggleServiceActiveMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      // Get the current service to preserve all its data
+      const service = services.find(s => s.id === id);
+      if (!service) throw new Error("Serviço não encontrado");
+      
+      return apiRequest("PUT", `/api/services/${id}`, {
+        ...service,
+        isActive,
+      });
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/services"] });
+      toast({
+        title: variables.isActive ? "Serviço ativado!" : "Serviço inativado!",
+        description: variables.isActive 
+          ? "O serviço está ativo e aparecerá no agendamento público." 
+          : "O serviço foi inativado e não aparecerá no agendamento público.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: error.message || "Erro ao alterar status do serviço.",
+      });
+    },
+  });
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -389,6 +418,15 @@ export default function Servicos() {
                 >
                   <Edit className="w-4 h-4 mr-1" />
                   Editar
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toggleServiceActiveMutation.mutate({ id: service.id, isActive: !service.isActive })}
+                  disabled={toggleServiceActiveMutation.isPending}
+                  data-testid={`button-toggle-service-${service.id}`}
+                >
+                  {service.isActive ? 'Inativar' : 'Ativar'}
                 </Button>
                 <Button
                   variant="outline"

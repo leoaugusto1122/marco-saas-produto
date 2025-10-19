@@ -11,12 +11,18 @@ import {
   type InsertProfessional,
   type ServiceProfessional,
   type InsertServiceProfessional,
+  type Client,
+  type InsertClient,
+  type Appointment,
+  type InsertAppointment,
   companies,
   branches,
   passwordResetTokens,
   services,
   professionals,
-  serviceProfessionals
+  serviceProfessionals,
+  clients,
+  appointments
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -68,6 +74,22 @@ export interface IStorage {
   getProfessionalServices(professionalId: string): Promise<string[]>;
   linkServiceProfessional(serviceId: string, professionalId: string): Promise<void>;
   unlinkServiceProfessional(serviceId: string, professionalId: string): Promise<void>;
+  
+  // Client methods
+  getClientsByCompanyId(companyId: string): Promise<Client[]>;
+  getClient(id: string): Promise<Client | undefined>;
+  getClientByCpfCnpj(companyId: string, cpfCnpj: string): Promise<Client | undefined>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: string, client: Partial<InsertClient>): Promise<void>;
+  deleteClient(id: string): Promise<void>;
+  
+  // Appointment methods
+  getAppointmentsByCompanyId(companyId: string): Promise<Appointment[]>;
+  getAppointment(id: string): Promise<Appointment | undefined>;
+  createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<void>;
+  deleteAppointment(id: string): Promise<void>;
+  updateAppointmentStatus(id: string, status: 'pendente' | 'confirmado' | 'reagendamento' | 'cancelado' | 'no_show'): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -77,6 +99,8 @@ export class MemStorage implements IStorage {
   private services: Map<string, Service>;
   private professionals: Map<string, Professional>;
   private serviceProfessionals: Map<string, ServiceProfessional>;
+  private clients: Map<string, Client>;
+  private appointments: Map<string, Appointment>;
 
   constructor() {
     this.companies = new Map();
@@ -85,6 +109,8 @@ export class MemStorage implements IStorage {
     this.services = new Map();
     this.professionals = new Map();
     this.serviceProfessionals = new Map();
+    this.clients = new Map();
+    this.appointments = new Map();
   }
 
   async getCompany(id: string): Promise<Company | undefined> {
@@ -420,6 +446,97 @@ export class MemStorage implements IStorage {
     
     if (link) {
       this.serviceProfessionals.delete(link.id);
+    }
+  }
+
+  // Client methods
+  async getClientsByCompanyId(companyId: string): Promise<Client[]> {
+    return Array.from(this.clients.values()).filter(
+      (client) => client.companyId === companyId
+    );
+  }
+
+  async getClient(id: string): Promise<Client | undefined> {
+    return this.clients.get(id);
+  }
+
+  async getClientByCpfCnpj(companyId: string, cpfCnpj: string): Promise<Client | undefined> {
+    return Array.from(this.clients.values()).find(
+      (client) => client.companyId === companyId && client.cpfCnpj === cpfCnpj
+    );
+  }
+
+  async createClient(insertClient: InsertClient): Promise<Client> {
+    const id = randomUUID();
+    const client: Client = {
+      ...insertClient,
+      id,
+      companyId: (insertClient as any).companyId,
+      email: insertClient.email || null,
+      createdAt: new Date(),
+    };
+    this.clients.set(id, client);
+    return client;
+  }
+
+  async updateClient(id: string, updateData: Partial<InsertClient>): Promise<void> {
+    const client = this.clients.get(id);
+    if (client) {
+      Object.assign(client, updateData);
+      this.clients.set(id, client);
+    }
+  }
+
+  async deleteClient(id: string): Promise<void> {
+    this.clients.delete(id);
+  }
+
+  // Appointment methods
+  async getAppointmentsByCompanyId(companyId: string): Promise<Appointment[]> {
+    return Array.from(this.appointments.values()).filter(
+      (appointment) => appointment.companyId === companyId
+    );
+  }
+
+  async getAppointment(id: string): Promise<Appointment | undefined> {
+    return this.appointments.get(id);
+  }
+
+  async createAppointment(insertAppointment: InsertAppointment): Promise<Appointment> {
+    const id = randomUUID();
+    const now = new Date();
+    const appointment: Appointment = {
+      ...insertAppointment,
+      id,
+      companyId: (insertAppointment as any).companyId,
+      branchId: insertAppointment.branchId || null,
+      observations: insertAppointment.observations || null,
+      status: insertAppointment.status || 'pendente',
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.appointments.set(id, appointment);
+    return appointment;
+  }
+
+  async updateAppointment(id: string, updateData: Partial<InsertAppointment>): Promise<void> {
+    const appointment = this.appointments.get(id);
+    if (appointment) {
+      Object.assign(appointment, updateData, { updatedAt: new Date() });
+      this.appointments.set(id, appointment);
+    }
+  }
+
+  async deleteAppointment(id: string): Promise<void> {
+    this.appointments.delete(id);
+  }
+
+  async updateAppointmentStatus(id: string, status: 'pendente' | 'confirmado' | 'reagendamento' | 'cancelado' | 'no_show'): Promise<void> {
+    const appointment = this.appointments.get(id);
+    if (appointment) {
+      appointment.status = status;
+      appointment.updatedAt = new Date();
+      this.appointments.set(id, appointment);
     }
   }
 }

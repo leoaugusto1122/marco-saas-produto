@@ -11,12 +11,18 @@ import {
   type InsertProfessional,
   type ServiceProfessional,
   type InsertServiceProfessional,
+  type Client,
+  type InsertClient,
+  type Appointment,
+  type InsertAppointment,
   companies,
   branches,
   passwordResetTokens,
   services,
   professionals,
-  serviceProfessionals
+  serviceProfessionals,
+  clients,
+  appointments
 } from "@shared/schema";
 import type { drizzle } from "drizzle-orm/neon-serverless";
 import { eq, and } from "drizzle-orm";
@@ -282,5 +288,77 @@ export class DBStorage implements IStorage {
         eq(serviceProfessionals.serviceId, serviceId),
         eq(serviceProfessionals.professionalId, professionalId)
       ));
+  }
+
+  // Client methods
+  async getClientsByCompanyId(companyId: string): Promise<Client[]> {
+    return await this.db.select().from(clients)
+      .where(eq(clients.companyId, companyId));
+  }
+
+  async getClient(id: string): Promise<Client | undefined> {
+    const results = await this.db.select().from(clients)
+      .where(eq(clients.id, id))
+      .limit(1);
+    return results[0];
+  }
+
+  async getClientByCpfCnpj(companyId: string, cpfCnpj: string): Promise<Client | undefined> {
+    const results = await this.db.select().from(clients)
+      .where(and(
+        eq(clients.companyId, companyId),
+        eq(clients.cpfCnpj, cpfCnpj)
+      ))
+      .limit(1);
+    return results[0];
+  }
+
+  async createClient(client: InsertClient): Promise<Client> {
+    const results = await this.db.insert(clients).values(client).returning();
+    return results[0];
+  }
+
+  async updateClient(id: string, client: Partial<InsertClient>): Promise<void> {
+    await this.db.update(clients)
+      .set(client)
+      .where(eq(clients.id, id));
+  }
+
+  async deleteClient(id: string): Promise<void> {
+    await this.db.delete(clients).where(eq(clients.id, id));
+  }
+
+  // Appointment methods
+  async getAppointmentsByCompanyId(companyId: string): Promise<Appointment[]> {
+    return await this.db.select().from(appointments)
+      .where(eq(appointments.companyId, companyId));
+  }
+
+  async getAppointment(id: string): Promise<Appointment | undefined> {
+    const results = await this.db.select().from(appointments)
+      .where(eq(appointments.id, id))
+      .limit(1);
+    return results[0];
+  }
+
+  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
+    const results = await this.db.insert(appointments).values(appointment).returning();
+    return results[0];
+  }
+
+  async updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<void> {
+    await this.db.update(appointments)
+      .set({ ...appointment, updatedAt: new Date() })
+      .where(eq(appointments.id, id));
+  }
+
+  async deleteAppointment(id: string): Promise<void> {
+    await this.db.delete(appointments).where(eq(appointments.id, id));
+  }
+
+  async updateAppointmentStatus(id: string, status: 'pendente' | 'confirmado' | 'reagendamento' | 'cancelado' | 'no_show'): Promise<void> {
+    await this.db.update(appointments)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(appointments.id, id));
   }
 }

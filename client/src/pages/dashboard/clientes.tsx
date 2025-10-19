@@ -15,9 +15,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { insertClientSchema, type InsertClient, type Client, type Branch, type Appointment } from "@shared/schema";
+import { insertClientSchema, type InsertClient, type Client, type Branch, type Appointment, type Service, type Professional } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Search, History, Pencil, Trash2, Calendar, User, Phone, Mail, FileText, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, History, Pencil, Trash2, Calendar, User, Phone, Mail, FileText, ChevronLeft, ChevronRight, Briefcase, MapPin } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -54,6 +54,15 @@ export default function Clientes() {
   // Fetch branches for dropdown
   const { data: branches = [] } = useQuery<Branch[]>({
     queryKey: ["/api/branches"],
+  });
+
+  // Fetch services and professionals for display in history
+  const { data: services = [] } = useQuery<Service[]>({
+    queryKey: ["/api/services"],
+  });
+
+  const { data: professionals = [] } = useQuery<Professional[]>({
+    queryKey: ["/api/professionals"],
   });
 
   // Fetch appointments for selected client (refetch on open to get latest data)
@@ -252,6 +261,23 @@ export default function Clientes() {
       no_show: "destructive",
     };
     return variantMap[status] || "outline";
+  };
+
+  // Helper functions to get names
+  const getServiceName = (serviceId: string) => {
+    const service = services.find(s => s.id === serviceId);
+    return service?.name || "Serviço não encontrado";
+  };
+
+  const getProfessionalName = (professionalId: string) => {
+    const professional = professionals.find(p => p.id === professionalId);
+    return professional?.name || "Profissional não encontrado";
+  };
+
+  const getBranchName = (branchId: string | null) => {
+    if (!branchId) return "Sem filial";
+    const branch = branches.find(b => b.id === branchId);
+    return branch?.name || "Filial não encontrada";
   };
 
   return (
@@ -571,60 +597,153 @@ export default function Clientes() {
         </DialogContent>
       </Dialog>
 
-      {/* History Sheet */}
+      {/* History Sheet - Improved Design */}
       <Sheet open={historySheetOpen} onOpenChange={setHistorySheetOpen}>
-        <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle className="flex items-center gap-2">
-              <User className="w-5 h-5" />
-              {selectedClient?.name}
-            </SheetTitle>
-            <SheetDescription>
-              {clientAppointments.length} agendamento{clientAppointments.length !== 1 ? "s" : ""}
-            </SheetDescription>
-          </SheetHeader>
-
-          <div className="mt-6 space-y-4">
-            {clientAppointments.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <Calendar className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>Nenhum agendamento encontrado</p>
-              </div>
-            ) : (
-              clientAppointments.map((appointment) => (
-                <Card key={appointment.id} className="p-4" data-testid={`appointment-${appointment.id}`}>
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      <span className="font-medium">
-                        {format(new Date(appointment.dateTime), "dd/MM/yyyy - HH:mm", { locale: ptBR })}
-                      </span>
-                    </div>
-                    <Badge variant={getStatusVariant(appointment.status)}>
-                      {getStatusLabel(appointment.status)}
-                    </Badge>
-                  </div>
-                  
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2 text-muted-foreground">
+        <SheetContent className="w-full sm:max-w-3xl overflow-y-auto">
+          {selectedClient && (
+            <>
+              <SheetHeader className="space-y-4 pb-6 border-b">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <SheetTitle className="text-2xl">{selectedClient.name}</SheetTitle>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <FileText className="w-4 h-4" />
-                      <span>Serviço: {appointment.serviceId}</span>
+                      <span>CPF/CNPJ: {selectedClient.cpfCnpj}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <User className="w-4 h-4" />
-                      <span>Profissional: {appointment.professionalId}</span>
-                    </div>
-                    {appointment.observations && (
-                      <div className="mt-2 p-2 bg-muted rounded text-muted-foreground">
-                        <p className="text-xs font-medium mb-1">Observações:</p>
-                        <p className="text-xs">{appointment.observations}</p>
-                      </div>
-                    )}
                   </div>
-                </Card>
-              ))
-            )}
-          </div>
+                  {getStatusBadge(selectedClient)}
+                </div>
+
+                {/* Client Details */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex items-center gap-2 text-sm">
+                    <Phone className="w-4 h-4 text-muted-foreground" />
+                    <span>{selectedClient.phone}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Mail className="w-4 h-4 text-muted-foreground" />
+                    <span>{selectedClient.email || "Não informado"}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    <span>{getBranchName(selectedClient.branchId)}</span>
+                  </div>
+                  {selectedClient.birthDate && (
+                    <div className="flex items-center gap-2 text-sm">
+                      <Calendar className="w-4 h-4 text-muted-foreground" />
+                      <span>Nascimento: {format(new Date(selectedClient.birthDate), "dd/MM/yyyy", { locale: ptBR })}</span>
+                    </div>
+                  )}
+                </div>
+
+                {selectedClient.notes && (
+                  <div className="p-3 bg-muted rounded-lg">
+                    <p className="text-xs font-medium text-muted-foreground mb-1">Observações</p>
+                    <p className="text-sm">{selectedClient.notes}</p>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <History className="w-4 h-4" />
+                  <span className="font-medium">
+                    {clientAppointments.length} agendamento{clientAppointments.length !== 1 ? "s" : ""} registrado{clientAppointments.length !== 1 ? "s" : ""}
+                  </span>
+                </div>
+              </SheetHeader>
+
+              {/* Appointments Timeline */}
+              <div className="mt-6 space-y-4">
+                {clientAppointments.length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <Calendar className="w-16 h-16 mx-auto mb-4 opacity-30" />
+                    <p className="text-lg font-medium">Nenhum agendamento encontrado</p>
+                    <p className="text-sm mt-2">Este cliente ainda não possui histórico de agendamentos</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Histórico de Agendamentos</h3>
+                    {clientAppointments.map((appointment) => (
+                      <Card key={appointment.id} className="overflow-hidden hover-elevate" data-testid={`appointment-${appointment.id}`}>
+                        {/* Status Bar */}
+                        <div className={`h-1 ${
+                          appointment.status === 'confirmado' ? 'bg-green-500' :
+                          appointment.status === 'pendente' ? 'bg-yellow-500' :
+                          appointment.status === 'reagendamento' ? 'bg-blue-500' :
+                          'bg-red-500'
+                        }`} />
+                        
+                        <div className="p-4 space-y-3">
+                          {/* Header */}
+                          <div className="flex items-start justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className={`p-2 rounded-lg ${
+                                appointment.status === 'confirmado' ? 'bg-green-100 dark:bg-green-900/20' :
+                                appointment.status === 'pendente' ? 'bg-yellow-100 dark:bg-yellow-900/20' :
+                                appointment.status === 'reagendamento' ? 'bg-blue-100 dark:bg-blue-900/20' :
+                                'bg-red-100 dark:bg-red-900/20'
+                              }`}>
+                                <Calendar className={`w-5 h-5 ${
+                                  appointment.status === 'confirmado' ? 'text-green-600 dark:text-green-400' :
+                                  appointment.status === 'pendente' ? 'text-yellow-600 dark:text-yellow-400' :
+                                  appointment.status === 'reagendamento' ? 'text-blue-600 dark:text-blue-400' :
+                                  'text-red-600 dark:text-red-400'
+                                }`} />
+                              </div>
+                              <div>
+                                <p className="font-semibold text-lg">
+                                  {format(new Date(appointment.dateTime), "dd/MM/yyyy", { locale: ptBR })}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                  {format(new Date(appointment.dateTime), "EEEE 'às' HH:mm", { locale: ptBR })}
+                                </p>
+                              </div>
+                            </div>
+                            <Badge 
+                              variant={getStatusVariant(appointment.status)}
+                              className="text-xs font-semibold"
+                            >
+                              {getStatusLabel(appointment.status)}
+                            </Badge>
+                          </div>
+                          
+                          {/* Details */}
+                          <div className="grid grid-cols-2 gap-3 pt-2 border-t">
+                            <div className="flex items-start gap-2">
+                              <Briefcase className="w-4 h-4 text-muted-foreground mt-0.5" />
+                              <div>
+                                <p className="text-xs text-muted-foreground">Serviço</p>
+                                <p className="text-sm font-medium">{getServiceName(appointment.serviceId)}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <User className="w-4 h-4 text-muted-foreground mt-0.5" />
+                              <div>
+                                <p className="text-xs text-muted-foreground">Profissional</p>
+                                <p className="text-sm font-medium">{getProfessionalName(appointment.professionalId)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Observations */}
+                          {appointment.observations && (
+                            <div className="pt-2 border-t">
+                              <div className="flex items-start gap-2">
+                                <FileText className="w-4 h-4 text-muted-foreground mt-0.5" />
+                                <div className="flex-1">
+                                  <p className="text-xs text-muted-foreground mb-1">Observações</p>
+                                  <p className="text-sm bg-muted p-2 rounded">{appointment.observations}</p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </SheetContent>
       </Sheet>
 

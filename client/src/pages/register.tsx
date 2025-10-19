@@ -142,12 +142,17 @@ export default function Register() {
       const { confirmPassword, ...registerData } = formData;
       
       // Prepare data with branches if they exist
+      const filteredBranches = hasBranches && branches.length > 0 
+        ? branches.filter(b => b.name.trim() && b.address.trim() && b.phone.trim())
+        : [];
+      
       const submissionData = {
         ...registerData,
-        branches: hasBranches && branches.length > 0 
-          ? branches.filter(b => b.name.trim() && b.address.trim() && b.phone.trim())
-          : undefined
+        branches: filteredBranches.length > 0 ? filteredBranches : undefined
       };
+      
+      console.log("Submitting registration - hasBranches:", hasBranches);
+      console.log("Submitting registration - branches:", submissionData.branches);
 
       const response = await apiRequest("POST", "/api/register", submissionData);
 

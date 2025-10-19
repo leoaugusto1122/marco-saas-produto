@@ -21,6 +21,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Extract branches from request body
       const { branches: branchesData, ...companyData } = req.body;
       
+      console.log("Registration request - Branches data:", branchesData);
+      console.log("Registration request - Has branches?", branchesData && branchesData.length > 0);
+      
       // Validate company data
       const validatedData = insertCompanySchema.parse(companyData);
 
@@ -42,6 +45,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create company with optional branches
       const { company, branches } = await storage.createCompany(validatedData, branchesData);
+      
+      console.log("Company created - hasBranches:", company.hasBranches);
+      console.log("Number of branches created:", branches.length);
 
       // Set session
       req.session.companyId = company.id;
@@ -246,6 +252,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Update appointment settings error:", error);
       return res.status(500).json({ 
         error: "Erro ao atualizar configurações" 
+      });
+    }
+  });
+
+  // Enable branches for company
+  app.put("/api/company/enable-branches", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      await storage.enableBranches(req.session.companyId);
+
+      const company = await storage.getCompany(req.session.companyId);
+      if (!company) {
+        return res.status(404).json({ 
+          error: "Usuário não encontrado" 
+        });
+      }
+
+      const { password: _, ...companyWithoutPassword } = company;
+      return res.status(200).json(companyWithoutPassword);
+    } catch (error) {
+      console.error("Enable branches error:", error);
+      return res.status(500).json({ 
+        error: "Erro ao habilitar filiais" 
       });
     }
   });

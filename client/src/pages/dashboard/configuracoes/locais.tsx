@@ -112,6 +112,27 @@ export default function Locais() {
     },
   });
 
+  const enableBranchesMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("PUT", "/api/company/enable-branches");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/me"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/branches"] });
+      toast({
+        title: "Filiais habilitadas com sucesso!",
+        description: "Agora você pode gerenciar suas filiais",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao habilitar filiais",
+        description: error?.message || "Ocorreu um erro ao habilitar filiais",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleOpenDialog = (branch?: Branch) => {
     if (branch) {
       setEditingBranch(branch);
@@ -161,11 +182,18 @@ export default function Locais() {
           <div className="text-center py-12">
             <Building2 className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
             <p className="text-muted-foreground text-lg mb-2">
-              Você não possui filiais cadastradas
+              Gerenciamento de filiais não habilitado
             </p>
-            <p className="text-muted-foreground text-sm">
-              Para gerenciar filiais, é necessário habilitar esta opção durante o cadastro da empresa
+            <p className="text-muted-foreground text-sm mb-6">
+              Habilite o gerenciamento de filiais para cadastrar e gerenciar múltiplos locais da sua empresa
             </p>
+            <Button 
+              onClick={() => enableBranchesMutation.mutate()}
+              disabled={enableBranchesMutation.isPending}
+              data-testid="button-enable-branches"
+            >
+              {enableBranchesMutation.isPending ? "Habilitando..." : "Habilitar Filiais"}
+            </Button>
           </div>
         </Card>
       </div>

@@ -35,6 +35,7 @@ export interface IStorage {
   updateCompanyProfile(companyId: string, data: { name: string; phone: string; timezone: string }): Promise<void>;
   updateBusinessHours(companyId: string, businessHours: any): Promise<void>;
   updateAppointmentSettings(companyId: string, settings: any): Promise<void>;
+  enableBranches(companyId: string): Promise<void>;
   
   // Branch methods
   getBranchesByCompanyId(companyId: string): Promise<Branch[]>;
@@ -242,6 +243,14 @@ export class MemStorage implements IStorage {
       company.emailNotificationMinutes = settings.emailNotificationMinutes;
       company.whatsappNotificationsEnabled = settings.whatsappNotificationsEnabled;
       company.whatsappNotificationMinutes = settings.whatsappNotificationMinutes;
+      this.companies.set(companyId, company);
+    }
+  }
+
+  async enableBranches(companyId: string): Promise<void> {
+    const company = this.companies.get(companyId);
+    if (company) {
+      company.hasBranches = true;
       this.companies.set(companyId, company);
     }
   }

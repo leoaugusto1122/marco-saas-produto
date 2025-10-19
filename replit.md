@@ -3,7 +3,19 @@
 ## Overview
 Marcô is a professional scheduling management system landing page designed for autonomous professionals and businesses. The landing page showcases the system's capabilities and allows users to select their industry for customized experiences.
 
-## Recent Changes (October 19, 2025 - Session 3)
+## Recent Changes (October 19, 2025 - Session 4)
+- **Database Persistence Fixed and Enhanced**:
+  - **Critical Fix**: System now uses DBStorage (PostgreSQL) by default for all data persistence
+  - Added `initializeStorage()` function with intelligent fallback:
+    - Uses DBStorage when DATABASE_URL is available (production/normal mode)
+    - Falls back to MemStorage when DATABASE_URL is missing (development without DB)
+    - Console logs clearly indicate which storage is active on startup
+  - Added missing `enableBranches()` method to DBStorage class
+  - Fixed type assertions in image upload flows (professionals and services)
+  - All data (companies, branches, services, professionals) now persists across restarts
+  - Verified: ✓ Using DBStorage (PostgreSQL) for data persistence
+
+## Previous Changes (October 19, 2025 - Session 3)
 - **Simplified Company Registration**:
   - Removed branch/filial registration from initial signup flow
   - Streamlined registration focusing on essential company data only
@@ -178,7 +190,11 @@ Located in `shared/schema.ts`:
 ## Development Notes
 - Backend: Express.js with session management
 - Database: PostgreSQL (Neon) with Drizzle ORM
-- Storage: **DBStorage** (PostgreSQL) when DATABASE_URL available, MemStorage fallback
+- **Storage System**: Intelligent auto-selection via `initializeStorage()`
+  - **Primary**: DBStorage (PostgreSQL) - Used when DATABASE_URL is available
+  - **Fallback**: MemStorage (in-memory) - Used when DATABASE_URL is missing
+  - Startup logs indicate which storage is active
+  - Current mode: ✓ DBStorage (PostgreSQL) for data persistence
 - All data models defined in shared schema (`shared/schema.ts`)
 - Follows design guidelines strictly for visual consistency
 - All interactive elements have data-testid attributes for testing

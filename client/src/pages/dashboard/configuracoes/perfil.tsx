@@ -18,14 +18,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { ObjectUploader } from "@/components/ObjectUploader";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { UploadResult } from "@uppy/core";
 import { Upload, Save } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useState } from "react";
 
 const timezones = [
   { value: "America/Sao_Paulo", label: "Brasília (GMT-3)" },
@@ -47,6 +46,7 @@ export default function Perfil() {
   const { data: user, isLoading } = useQuery<any>({
     queryKey: ["/api/me"],
   });
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
   const form = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -97,20 +97,62 @@ export default function Perfil() {
     },
   });
 
-  const handleGetUploadParameters = async () => {
-    const response = await apiRequest("POST", "/api/objects/upload", {}) as any;
-    return {
-      method: "PUT" as const,
-      url: response.uploadURL,
-    };
-  };
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-  const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    if (result.successful && result.successful.length > 0) {
-      const uploadURL = result.successful[0].uploadURL;
-      if (uploadURL) {
-        logoMutation.mutate(uploadURL);
+    // Validar tipo de arquivo
+    const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        variant: "destructive",
+        title: "Tipo de arquivo inválido",
+        description: "Aceita apenas PNG, JPG e JPEG",
+      });
+      return;
+    }
+
+    // Validar tamanho (5MB)
+    if (file.size > 5242880) {
+      toast({
+        variant: "destructive",
+        title: "Arquivo muito grande",
+        description: "O tamanho máximo é 5MB",
+      });
+      return;
+    }
+
+    setIsUploadingLogo(true);
+
+    try {
+      // Obter URL de upload
+      const uploadParams = await apiRequest("POST", "/api/objects/upload", {
+        contentType: file.type,
+      });
+
+      // Fazer upload do arquivo
+      const uploadResponse = await fetch(uploadParams.url, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type,
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error("Erro ao fazer upload");
       }
+
+      // Atualizar logo na empresa
+      logoMutation.mutate(uploadParams.url);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao fazer upload",
+        description: "Tente novamente mais tarde",
+      });
+    } finally {
+      setIsUploadingLogo(false);
     }
   };
 
@@ -152,6 +194,9 @@ export default function Perfil() {
         <div className="space-y-6">
           <div className="grid gap-2">
             <Label htmlFor="logo">Logo da Empresa</Label>
+            <p className="text-sm text-muted-foreground">
+              Aceita apenas PNG, JPG e JPEG. Tamanho máximo: 5MB
+            </p>
             <div className="flex items-center gap-4">
               {user?.logoUrl && (
                 <img
@@ -161,15 +206,26 @@ export default function Perfil() {
                   data-testid="img-company-logo"
                 />
               )}
-              <ObjectUploader
-                maxNumberOfFiles={1}
-                maxFileSize={5242880}
-                onGetUploadParameters={handleGetUploadParameters}
-                onComplete={handleUploadComplete}
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                {user?.logoUrl ? "Alterar Logo" : "Upload Logo"}
-              </ObjectUploader>
+              <div>
+                <input
+                  id="logo-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                  data-testid="input-logo-file"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => document.getElementById("logo-upload")?.click()}
+                  disabled={isUploadingLogo}
+                  data-testid="button-upload-logo"
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  {isUploadingLogo ? "Enviando..." : user?.logoUrl ? "Alterar Logo" : "Upload Logo"}
+                </Button>
+              </div>
             </div>
           </div>
 

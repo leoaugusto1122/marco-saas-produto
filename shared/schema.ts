@@ -211,3 +211,54 @@ export const insertServiceProfessionalSchema = createInsertSchema(serviceProfess
 
 export type InsertServiceProfessional = z.infer<typeof insertServiceProfessionalSchema>;
 export type ServiceProfessional = typeof serviceProfessionals.$inferSelect;
+
+// Clients table
+export const clients = pgTable("clients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+  name: text("name").notNull(),
+  cpfCnpj: varchar("cpf_cnpj", { length: 18 }).notNull(),
+  phone: varchar("phone", { length: 20 }).notNull(),
+  email: text("email"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertClientSchema = createInsertSchema(clients).omit({
+  id: true,
+  createdAt: true,
+  companyId: true,
+}).extend({
+  email: z.string().email().optional().nullable(),
+});
+
+export type InsertClient = z.infer<typeof insertClientSchema>;
+export type Client = typeof clients.$inferSelect;
+
+// Appointments table
+export const appointments = pgTable("appointments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+  clientId: varchar("client_id").notNull().references(() => clients.id, { onDelete: 'cascade' }),
+  professionalId: varchar("professional_id").notNull().references(() => professionals.id, { onDelete: 'cascade' }),
+  branchId: varchar("branch_id").references(() => branches.id, { onDelete: 'set null' }),
+  serviceId: varchar("service_id").notNull().references(() => services.id, { onDelete: 'restrict' }),
+  dateTime: timestamp("date_time").notNull(),
+  status: text("status").notNull().default('pendente'), // pendente, confirmado, reagendamento, cancelado, no_show
+  observations: text("observations"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertAppointmentSchema = createInsertSchema(appointments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  companyId: true,
+}).extend({
+  branchId: z.string().optional().nullable(),
+  observations: z.string().optional().nullable(),
+  status: z.enum(['pendente', 'confirmado', 'reagendamento', 'cancelado', 'no_show']).default('pendente'),
+});
+
+export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
+export type Appointment = typeof appointments.$inferSelect;

@@ -978,6 +978,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const appointment = await storage.createAppointment({
         ...req.body,
         companyId: req.session.companyId,
+        dateTime: new Date(req.body.dateTime),
         status: req.body.status || 'pendente',
       });
       
@@ -994,7 +995,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Não autenticado" });
       }
 
-      await storage.updateAppointment(req.params.id, req.body);
+      // Convert dateTime string to Date object if present
+      const updateData = {
+        ...req.body,
+        ...(req.body.dateTime && { dateTime: new Date(req.body.dateTime) }),
+      };
+
+      await storage.updateAppointment(req.params.id, updateData);
       const updatedAppointment = await storage.getAppointment(req.params.id);
       
       if (!updatedAppointment) {

@@ -178,7 +178,7 @@ export default function Profissionais() {
       // Set ACL to public
       const aclResponse = await apiRequest("PUT", "/api/professional-photo", {
         photoURL: uploadParams.url,
-      }) as { objectPath: string };
+      }) as unknown as { objectPath: string };
 
       setUploadedPhotoUrl(aclResponse.objectPath);
       form.setValue("photoUrl", aclResponse.objectPath);

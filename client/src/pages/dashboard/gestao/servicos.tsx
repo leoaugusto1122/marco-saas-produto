@@ -201,7 +201,7 @@ export default function Servicos() {
       // Set ACL to public
       const aclResponse = await apiRequest("PUT", "/api/service-image", {
         imageURL: uploadParams.url,
-      }) as { objectPath: string };
+      }) as unknown as { objectPath: string };
 
       setUploadedImageUrl(aclResponse.objectPath);
       form.setValue("imageUrl", aclResponse.objectPath);

@@ -98,6 +98,12 @@ export class DBStorage implements IStorage {
       .where(eq(companies.id, companyId));
   }
 
+  async enableBranches(companyId: string): Promise<void> {
+    await this.db.update(companies)
+      .set({ hasBranches: true })
+      .where(eq(companies.id, companyId));
+  }
+
   // Branch methods
   async getBranchesByCompanyId(companyId: string): Promise<Branch[]> {
     return await this.db.select().from(branches).where(eq(branches.companyId, companyId));

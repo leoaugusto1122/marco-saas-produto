@@ -423,12 +423,26 @@ export class MemStorage implements IStorage {
 }
 
 // Initialize database connection and storage
-// Using MemStorage as default, but DBStorage implementation is available
-// To use PostgreSQL: import DBStorage and instantiate with a drizzle database instance
-export const storage = new MemStorage();
+import { DBStorage } from "./dbStorage";
 
-// Note: DBStorage class is available in ./dbStorage.ts for PostgreSQL persistence
-// When DATABASE_URL is available, you can use:
-// import { DBStorage } from "./dbStorage";
-// const db = drizzle(new Pool({ connectionString: process.env.DATABASE_URL }));
-// export const storage = new DBStorage(db);
+function initializeStorage(): IStorage {
+  // Check if DATABASE_URL is available for PostgreSQL persistence
+  if (process.env.DATABASE_URL) {
+    // Set up WebSocket for Neon serverless
+    neonConfig.webSocketConstructor = ws;
+
+    // Create database connection pool
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const db = drizzle(pool);
+
+    // Use DBStorage for PostgreSQL persistence
+    console.log("✓ Using DBStorage (PostgreSQL) for data persistence");
+    return new DBStorage(db);
+  } else {
+    // Fallback to MemStorage for development without database
+    console.warn("⚠ DATABASE_URL not found - using MemStorage (data won't persist)");
+    return new MemStorage();
+  }
+}
+
+export const storage = initializeStorage();

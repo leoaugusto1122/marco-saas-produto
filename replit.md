@@ -3,7 +3,23 @@
 ## Overview
 Marcô is a professional scheduling management system landing page designed for autonomous professionals and businesses. The landing page showcases the system's capabilities and allows users to select their industry for customized experiences.
 
-## Recent Changes (October 18, 2025)
+## Recent Changes (October 19, 2025)
+- **Dashboard Implementation**:
+  - Created company dashboard with Shadcn sidebar component
+  - 5 main menu sections: Agendamentos, Clientes, Gestão, Configurações, Relatórios
+  - Expandable sub-menus for Gestão (Serviços, Profissionais) and Configurações (Gerais & Perfil, Disponibilidade, Agendamento, Locais)
+  - Placeholder pages for all dashboard sections
+  - Responsive sidebar layout with mobile support
+  
+- **Logo File Upload**:
+  - Integrated Replit object storage for file uploads
+  - Created ObjectUploader component using Uppy for file upload UI
+  - Added backend routes for logo upload (/api/objects/upload, /api/company-logo)
+  - Profile page now supports logo upload with preview
+  - Logos stored securely with ACL policies (public visibility)
+  - Images served through /objects/:objectPath route
+
+## Previous Changes (October 18, 2025)
 - Updated button text from "Sou empresa / clínica" to "Sou empresa" across all pages
 - Added optional branch/filial registration feature during company signup
   - Toggle switch to enable branch registration
@@ -91,11 +107,17 @@ Located in `shared/schema.ts`:
 - `/client/src/pages/login.tsx` - Login form with forgot password link
 - `/client/src/pages/forgot-password.tsx` - Forgot password page
 - `/client/src/pages/reset-password.tsx` - Reset password page with token validation
-- `/client/src/pages/dashboard.tsx` - Dashboard (placeholder)
+- `/client/src/pages/dashboard-layout.tsx` - Dashboard layout with sidebar
+- `/client/src/pages/dashboard/*.tsx` - Dashboard pages (home, agendamentos, clientes, servicos, profissionais, relatorios)
+- `/client/src/pages/dashboard/configuracoes/*.tsx` - Configuration pages (perfil, disponibilidade, agendamento, locais)
+- `/client/src/components/app-sidebar.tsx` - Dashboard sidebar component
+- `/client/src/components/ObjectUploader.tsx` - File upload component using Uppy
 - `/client/src/App.tsx` - Application router
 - `/shared/schema.ts` - Database schema and type definitions
-- `/server/routes.ts` - API routes (register, login, forgot password, reset password)
+- `/server/routes.ts` - API routes (register, login, forgot password, reset password, logo upload)
 - `/server/storage.ts` - Storage interface and in-memory implementation
+- `/server/objectStorage.ts` - Object storage service for file uploads
+- `/server/objectAcl.ts` - Access control logic for uploaded files
 - `/client/index.html` - HTML with SEO meta tags
 - `/client/src/index.css` - Global styles and CSS variables
 - `/tailwind.config.ts` - Tailwind configuration
@@ -142,10 +164,38 @@ Located in `shared/schema.ts`:
 - `POST /api/forgot-password` - Request password reset (creates token)
 - `POST /api/validate-reset-token` - Validate if reset token is valid
 - `POST /api/reset-password` - Reset password using token
+- `POST /api/objects/upload` - Get presigned URL for file upload (requires authentication)
+- `PUT /api/company-logo` - Update company logo after upload (requires authentication)
+- `GET /objects/:objectPath` - Serve uploaded files (publicly accessible for public files)
+
+## Dashboard Structure
+### Main Menu
+1. **Agenda / Agendamentos** - Calendar and appointment management
+2. **Clientes** - Client registration and history
+3. **Gestão** (Management)
+   - Serviços - Service catalog management
+   - Profissionais - Staff/professional management
+4. **Configurações** (Settings)
+   - Gerais & Perfil - Company profile and timezone
+   - Disponibilidade - Business hours configuration
+   - Agendamento - Appointment settings (lead time, rescheduling, notifications)
+   - Locais - Branch/location management
+5. **Relatórios** - Reports and metrics
+
+## Object Storage
+- Bucket created: repl-default-bucket-60871b6a-f7e6-4494-b471-4d319490a10c
+- Environment variables configured: PUBLIC_OBJECT_SEARCH_PATHS, PRIVATE_OBJECT_DIR
+- Files stored in private directory with ACL policies
+- Logo images set to public visibility for display
 
 ## Future Enhancements
 - Email integration for password reset (SendGrid, Resend, Gmail, or Outlook available)
-- File upload for company logo (currently URL-based)
 - Database persistence (currently using in-memory storage)
-- Multi-branch management dashboard
+- Full implementation of dashboard pages (agendamentos, clientes, serviços, etc.)
+- Multi-branch management features
 - Professional scheduling features per industry
+- Calendar view for appointments
+- Client management with history
+- Service catalog with pricing
+- Staff schedule management
+- Reports and analytics

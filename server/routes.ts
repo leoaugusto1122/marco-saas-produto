@@ -5,6 +5,7 @@ import { insertCompanySchema } from "@shared/schema";
 import bcrypt from "bcryptjs";
 import { fromZodError } from "zod-validation-error";
 import { randomBytes } from "crypto";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 declare module "express-session" {
   interface SessionData {
@@ -292,6 +293,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ 
         error: "Erro ao redefinir senha. Tente novamente." 
       });
+    }
+  });
+
+  // Logo/File upload routes - Referenced from blueprint:javascript_object_storage
+  
+  // Get upload URL for logo
+  app.post("/api/objects/upload", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      return res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      return res.status(500).json({ 
+        error: "Erro ao gerar URL de upload" 
+      });
+    }
+  });
+
+  // Update company logo after upload
+  app.put("/api/company-logo", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      if (!req.body.logoURL) {
+        return res.status(400).json({ 
+          error: "logoURL é obrigatório" 
+        });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.logoURL,
+        {
+          owner: req.session.companyId,
+          visibility: "public",
+        },
+      );
+
+      // Update company logo in storage
+      await storage.updateCompanyLogo(req.session.companyId, objectPath);
+
+      return res.status(200).json({
+        objectPath: objectPath,
+      });
+    } catch (error) {
+      console.error("Error setting company logo:", error);
+      return res.status(500).json({ 
+        error: "Erro ao atualizar logo" 
+      });
+    }
+  });
+
+  // Serve uploaded objects
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(
+        req.path,
+      );
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error serving object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
     }
   });
 

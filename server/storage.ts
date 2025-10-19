@@ -8,6 +8,7 @@ export interface IStorage {
   getCompanyByEmail(email: string): Promise<Company | undefined>;
   getCompanyByCNPJ(cnpj: string): Promise<Company | undefined>;
   createCompany(company: InsertCompany, branches?: InsertBranch[]): Promise<{ company: Company; branches: Branch[] }>;
+  updateCompanyLogo(companyId: string, logoUrl: string): Promise<void>;
   
   // Branch methods
   getBranchesByCompanyId(companyId: string): Promise<Branch[]>;
@@ -119,6 +120,14 @@ export class MemStorage implements IStorage {
     if (company) {
       const hashedPassword = await bcrypt.hash(newPassword, 10);
       company.password = hashedPassword;
+      this.companies.set(companyId, company);
+    }
+  }
+
+  async updateCompanyLogo(companyId: string, logoUrl: string): Promise<void> {
+    const company = this.companies.get(companyId);
+    if (company) {
+      company.logoUrl = logoUrl;
       this.companies.set(companyId, company);
     }
   }

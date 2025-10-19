@@ -1,9 +1,8 @@
 import { useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-import { Switch, Route } from "wouter";
 import Agendamentos from "@/pages/dashboard/agendamentos";
 import Clientes from "@/pages/dashboard/clientes";
 import Servicos from "@/pages/dashboard/servicos";
@@ -16,7 +15,18 @@ import Relatorios from "@/pages/dashboard/relatorios";
 import DashboardHome from "@/pages/dashboard/home";
 
 export default function DashboardLayout() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
+  
+  const [matchPerfil] = useRoute("/dashboard/configuracoes/perfil");
+  const [matchDisponibilidade] = useRoute("/dashboard/configuracoes/disponibilidade");
+  const [matchAgendamento] = useRoute("/dashboard/configuracoes/agendamento");
+  const [matchLocais] = useRoute("/dashboard/configuracoes/locais");
+  const [matchServicos] = useRoute("/dashboard/gestao/servicos");
+  const [matchProfissionais] = useRoute("/dashboard/gestao/profissionais");
+  const [matchAgendamentos] = useRoute("/dashboard/agendamentos");
+  const [matchClientes] = useRoute("/dashboard/clientes");
+  const [matchRelatorios] = useRoute("/dashboard/relatorios");
+  const [matchHome] = useRoute("/dashboard");
 
   const { data: user, isLoading } = useQuery<any>({
     queryKey: ["/api/me"],
@@ -62,18 +72,16 @@ export default function DashboardLayout() {
             </div>
           </header>
           <main className="flex-1 overflow-auto p-6">
-            <Switch>
-              <Route path="/dashboard" component={DashboardHome} />
-              <Route path="/dashboard/agendamentos" component={Agendamentos} />
-              <Route path="/dashboard/clientes" component={Clientes} />
-              <Route path="/dashboard/servicos" component={Servicos} />
-              <Route path="/dashboard/profissionais" component={Profissionais} />
-              <Route path="/dashboard/configuracoes/perfil" component={Perfil} />
-              <Route path="/dashboard/configuracoes/disponibilidade" component={Disponibilidade} />
-              <Route path="/dashboard/configuracoes/agendamento" component={ConfiguracaoAgendamento} />
-              <Route path="/dashboard/configuracoes/locais" component={Locais} />
-              <Route path="/dashboard/relatorios" component={Relatorios} />
-            </Switch>
+            {matchPerfil && <Perfil />}
+            {matchDisponibilidade && <Disponibilidade />}
+            {matchAgendamento && <ConfiguracaoAgendamento />}
+            {matchLocais && <Locais />}
+            {matchServicos && <Servicos />}
+            {matchProfissionais && <Profissionais />}
+            {matchAgendamentos && <Agendamentos />}
+            {matchClientes && <Clientes />}
+            {matchRelatorios && <Relatorios />}
+            {matchHome && location === "/dashboard" && <DashboardHome />}
           </main>
         </div>
       </div>

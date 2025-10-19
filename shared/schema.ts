@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -14,8 +14,26 @@ export const companies = pgTable("companies", {
   phone: varchar("phone", { length: 20 }).notNull(),
   address: text("address").notNull(),
   logoUrl: text("logo_url"),
+  timezone: text("timezone").default("America/Sao_Paulo"),
   hasBranches: boolean("has_branches").notNull().default(false),
   userType: text("user_type").notNull().default('company'),
+  
+  // Business hours configuration
+  businessHours: json("business_hours").$type<{
+    [key: string]: { enabled: boolean; start: string; end: string; }
+  }>(),
+  
+  // Appointment configuration
+  minLeadTimeMinutes: integer("min_lead_time_minutes").default(30),
+  allowRescheduling: boolean("allow_rescheduling").default(true),
+  reschedulingLimitHours: integer("rescheduling_limit_hours").default(24),
+  
+  // Notification settings
+  emailNotificationsEnabled: boolean("email_notifications_enabled").default(true),
+  emailNotificationMinutes: integer("email_notification_minutes").default(60),
+  whatsappNotificationsEnabled: boolean("whatsapp_notifications_enabled").default(false),
+  whatsappNotificationMinutes: integer("whatsapp_notification_minutes").default(60),
+  
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

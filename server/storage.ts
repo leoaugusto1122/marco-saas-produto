@@ -9,6 +9,9 @@ export interface IStorage {
   getCompanyByCNPJ(cnpj: string): Promise<Company | undefined>;
   createCompany(company: InsertCompany, branches?: InsertBranch[]): Promise<{ company: Company; branches: Branch[] }>;
   updateCompanyLogo(companyId: string, logoUrl: string): Promise<void>;
+  updateCompanyProfile(companyId: string, data: { name: string; phone: string; timezone: string }): Promise<void>;
+  updateBusinessHours(companyId: string, businessHours: any): Promise<void>;
+  updateAppointmentSettings(companyId: string, settings: any): Promise<void>;
   
   // Branch methods
   getBranchesByCompanyId(companyId: string): Promise<Branch[]>;
@@ -128,6 +131,38 @@ export class MemStorage implements IStorage {
     const company = this.companies.get(companyId);
     if (company) {
       company.logoUrl = logoUrl;
+      this.companies.set(companyId, company);
+    }
+  }
+
+  async updateCompanyProfile(companyId: string, data: { name: string; phone: string; timezone: string }): Promise<void> {
+    const company = this.companies.get(companyId);
+    if (company) {
+      company.name = data.name;
+      company.phone = data.phone;
+      company.timezone = data.timezone;
+      this.companies.set(companyId, company);
+    }
+  }
+
+  async updateBusinessHours(companyId: string, businessHours: any): Promise<void> {
+    const company = this.companies.get(companyId);
+    if (company) {
+      company.businessHours = businessHours;
+      this.companies.set(companyId, company);
+    }
+  }
+
+  async updateAppointmentSettings(companyId: string, settings: any): Promise<void> {
+    const company = this.companies.get(companyId);
+    if (company) {
+      company.minLeadTimeMinutes = settings.minLeadTimeMinutes;
+      company.allowRescheduling = settings.allowRescheduling;
+      company.reschedulingLimitHours = settings.reschedulingLimitHours;
+      company.emailNotificationsEnabled = settings.emailNotificationsEnabled;
+      company.emailNotificationMinutes = settings.emailNotificationMinutes;
+      company.whatsappNotificationsEnabled = settings.whatsappNotificationsEnabled;
+      company.whatsappNotificationMinutes = settings.whatsappNotificationMinutes;
       this.companies.set(companyId, company);
     }
   }

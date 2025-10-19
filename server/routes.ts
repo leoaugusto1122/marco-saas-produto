@@ -148,6 +148,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update company profile endpoint
+  app.put("/api/company/profile", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      const { name, phone, timezone } = req.body;
+
+      if (!name || !phone || !timezone) {
+        return res.status(400).json({ 
+          error: "Nome, telefone e fuso horário são obrigatórios" 
+        });
+      }
+
+      await storage.updateCompanyProfile(req.session.companyId, { name, phone, timezone });
+
+      const company = await storage.getCompany(req.session.companyId);
+      if (!company) {
+        return res.status(404).json({ 
+          error: "Usuário não encontrado" 
+        });
+      }
+
+      const { password: _, ...companyWithoutPassword } = company;
+      return res.status(200).json(companyWithoutPassword);
+    } catch (error) {
+      console.error("Update profile error:", error);
+      return res.status(500).json({ 
+        error: "Erro ao atualizar perfil" 
+        });
+    }
+  });
+
+  // Update business hours endpoint
+  app.put("/api/company/business-hours", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      const { businessHours } = req.body;
+
+      if (!businessHours) {
+        return res.status(400).json({ 
+          error: "Horários de funcionamento são obrigatórios" 
+        });
+      }
+
+      await storage.updateBusinessHours(req.session.companyId, businessHours);
+
+      const company = await storage.getCompany(req.session.companyId);
+      if (!company) {
+        return res.status(404).json({ 
+          error: "Usuário não encontrado" 
+        });
+      }
+
+      const { password: _, ...companyWithoutPassword } = company;
+      return res.status(200).json(companyWithoutPassword);
+    } catch (error) {
+      console.error("Update business hours error:", error);
+      return res.status(500).json({ 
+        error: "Erro ao atualizar horários" 
+      });
+    }
+  });
+
+  // Update appointment settings endpoint
+  app.put("/api/company/appointment-settings", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      const settings = req.body;
+
+      await storage.updateAppointmentSettings(req.session.companyId, settings);
+
+      const company = await storage.getCompany(req.session.companyId);
+      if (!company) {
+        return res.status(404).json({ 
+          error: "Usuário não encontrado" 
+        });
+      }
+
+      const { password: _, ...companyWithoutPassword } = company;
+      return res.status(200).json(companyWithoutPassword);
+    } catch (error) {
+      console.error("Update appointment settings error:", error);
+      return res.status(500).json({ 
+        error: "Erro ao atualizar configurações" 
+      });
+    }
+  });
+
   // Forgot password endpoint - Request password reset
   app.post("/api/forgot-password", async (req: Request, res: Response) => {
     try {

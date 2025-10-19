@@ -75,6 +75,44 @@ export function NewAppointmentWizard({ appointment, onClose, onSuccess }: NewApp
     },
   });
 
+  // Fetch available time slots
+  const { data: availableSlots, isLoading: isLoadingSlots, error: slotsError } = useQuery<{ 
+    slots: string[]; 
+    businessHours: { start: string; end: string }; 
+    minLeadTimeMinutes: number;
+    message?: string;
+  }>({
+    queryKey: ["/api/appointments/available-slots", selectedDate?.toISOString(), selectedProfessionalId, selectedServiceId, selectedBranchId, appointment?.id],
+    enabled: !!selectedDate && !!selectedProfessionalId && !!selectedServiceId,
+    queryFn: async () => {
+      if (!selectedDate || !selectedProfessionalId || !selectedServiceId) {
+        return { slots: [], businessHours: { start: "08:00", end: "18:00" }, minLeadTimeMinutes: 30 };
+      }
+      const params = new URLSearchParams({
+        date: selectedDate.toISOString().split('T')[0],
+        professionalId: selectedProfessionalId,
+        serviceId: selectedServiceId,
+      });
+      
+      // Add branchId if selected
+      if (selectedBranchId) {
+        params.append('branchId', selectedBranchId);
+      }
+      
+      // Add appointmentId when editing (to exclude current appointment from conflict check)
+      if (appointment?.id) {
+        params.append('appointmentId', appointment.id);
+      }
+      
+      const response = await fetch(`/api/appointments/available-slots?${params}`);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erro ao buscar horários");
+      }
+      return response.json();
+    },
+  });
+
   // Load appointment data if editing
   useEffect(() => {
     if (appointment) {
@@ -265,15 +303,8 @@ export function NewAppointmentWizard({ appointment, onClose, onSuccess }: NewApp
     createAppointmentMutation.mutate(appointmentData);
   };
 
-  // Generate time slots (every 30 minutes from 8:00 to 20:00)
-  const timeSlots = [];
-  for (let hour = 8; hour <= 20; hour++) {
-    for (let minute = 0; minute < 60; minute += 30) {
-      if (hour === 20 && minute > 0) break; // Stop at 20:00
-      const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-      timeSlots.push(time);
-    }
-  }
+  // Use available slots from API
+  const timeSlots = availableSlots?.slots || [];
 
   const filteredProfessionals = selectedServiceId
     ? professionals.filter((p) => p.isActive)
@@ -490,18 +521,32 @@ export function NewAppointmentWizard({ appointment, onClose, onSuccess }: NewApp
 
               <div>
                 <Label htmlFor="time">Horário *</Label>
-                <Select value={selectedTime} onValueChange={setSelectedTime}>
-                  <SelectTrigger id="time" data-testid="select-time">
-                    <SelectValue placeholder="Selecione um horário" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timeSlots.map((time) => (
-                      <SelectItem key={time} value={time}>
-                        {time}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {slotsError ? (
+                  <div className="p-4 text-sm text-destructive text-center border border-destructive rounded-md">
+                    {(slotsError as Error).message || "Erro ao buscar horários disponíveis."}
+                  </div>
+                ) : isLoadingSlots ? (
+                  <div className="p-4 text-sm text-muted-foreground text-center border rounded-md">
+                    Carregando horários disponíveis...
+                  </div>
+                ) : timeSlots.length === 0 ? (
+                  <div className="p-4 text-sm text-muted-foreground text-center border rounded-md">
+                    {availableSlots?.message || "Nenhum horário disponível para esta data. Selecione outra data ou verifique os horários de funcionamento."}
+                  </div>
+                ) : (
+                  <Select value={selectedTime} onValueChange={setSelectedTime}>
+                    <SelectTrigger id="time" data-testid="select-time">
+                      <SelectValue placeholder="Selecione um horário" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {timeSlots.map((time) => (
+                        <SelectItem key={time} value={time}>
+                          {time}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
             </div>
           </div>

@@ -1225,7 +1225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Não autenticado" });
       }
 
-      const { date, professionalId, serviceId } = req.query;
+      const { date, professionalId, serviceId, branchId, appointmentId } = req.query;
 
       if (!date || !professionalId || !serviceId) {
         return res.status(400).json({ 
@@ -1305,7 +1305,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             apt.professionalId === professionalId &&
             aptDate.toDateString() === selectedDate.toDateString() &&
             apt.status !== 'cancelado' &&
-            apt.status !== 'no_show'
+            apt.status !== 'no_show' &&
+            // Exclude current appointment when editing
+            (!appointmentId || apt.id !== appointmentId)
           );
         })
         .map(apt => {

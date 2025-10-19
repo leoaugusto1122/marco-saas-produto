@@ -3,15 +3,27 @@
 ## Overview
 Marcô is a professional scheduling management system landing page designed for autonomous professionals and businesses. The landing page showcases the system's capabilities and allows users to select their industry for customized experiences.
 
-## Recent Changes (October 19, 2025 - Session 2)
+## Recent Changes (October 19, 2025 - Session 3)
+- **Simplified Company Registration**:
+  - Removed branch/filial registration from initial signup flow
+  - Streamlined registration focusing on essential company data only
+  - Professional onboarding experience without overwhelming new users
+  - Branch management now exclusively via Configurações > Locais post-registration
+
+- **Post-Registration Branch Management**:
+  - "Habilitar Filiais" button in Locais page for companies without branches enabled
+  - PUT /api/company/enable-branches route to activate branch feature
+  - Full CRUD interface available after enabling branches
+  - Empty states guide users through feature activation
+  - All branch operations protected by authentication
+
+## Previous Changes (October 19, 2025 - Session 2)
 - **Locais (Branches) Management Interface**:
   - Full CRUD interface for branch management
   - List view with cards showing branch details
   - Create/Edit dialog with form validation (name, address, phone, CNPJ optional)
   - Delete functionality with confirmation
-  - Empty states for companies without branches and when no branches exist
   - API routes: GET/POST/PUT/DELETE /api/branches
-  - All operations protected by authentication
 
 - **Email Service Integration**:
   - Resend connector configured and installed
@@ -37,11 +49,6 @@ Marcô is a professional scheduling management system landing page designed for 
 
 ## Previous Changes (October 18, 2025)
 - Updated button text from "Sou empresa / clínica" to "Sou empresa" across all pages
-- Added optional branch/filial registration feature during company signup
-  - Toggle switch to enable branch registration
-  - Dynamic form to add multiple branches
-  - Each branch has: name, address, CNPJ (optional), phone
-  - Backend support for storing and retrieving branches
 - Implemented complete "Forgot Password" flow
   - Forgot password page (/forgot-password) with email input
   - Reset password page (/reset-password) with token validation
@@ -119,7 +126,7 @@ Located in `shared/schema.ts`:
 
 ### Key Files
 - `/client/src/pages/home.tsx` - Main landing page component
-- `/client/src/pages/register.tsx` - Registration form with optional branch registration
+- `/client/src/pages/register.tsx` - Simplified registration form (company data only)
 - `/client/src/pages/login.tsx` - Login form with forgot password link
 - `/client/src/pages/forgot-password.tsx` - Forgot password page
 - `/client/src/pages/reset-password.tsx` - Reset password page with token validation
@@ -143,11 +150,7 @@ Located in `shared/schema.ts`:
 - ✅ Responsive landing page (mobile, tablet, desktop)
 - ✅ Smooth scroll navigation
 - ✅ Interactive industry selection
-- ✅ Company registration with industry selection
-- ✅ Optional branch/filial registration during signup
-  - Add multiple branches with separate contact information
-  - Dynamic form fields
-  - Remove branches functionality
+- ✅ Streamlined company registration (name, CNPJ, email, password, industry, phone, address)
 - ✅ User authentication (login/logout)
 - ✅ Password reset flow with email delivery
   - "Forgot Password" link on login page
@@ -155,8 +158,9 @@ Located in `shared/schema.ts`:
   - Single-use tokens
   - **Email integration active** via Resend connector
   - Professional HTML email template
-- ✅ Branch management interface
-  - Full CRUD operations (Create, Read, Update, Delete)
+- ✅ Branch management (post-registration)
+  - Enable branches feature via Configurações > Locais
+  - Full CRUD operations after enabling (Create, Read, Update, Delete)
   - Form validation with react-hook-form + Zod
   - Empty states and confirmation dialogs
 - ✅ PostgreSQL data persistence
@@ -183,7 +187,7 @@ Located in `shared/schema.ts`:
 
 ## API Routes
 ### Authentication
-- `POST /api/register` - Register company (with optional branches)
+- `POST /api/register` - Register company (simplified - no branches)
 - `POST /api/login` - Login with email and password
 - `POST /api/logout` - Logout and destroy session
 - `GET /api/me` - Get current authenticated user
@@ -204,6 +208,7 @@ Located in `shared/schema.ts`:
 - `PUT /api/company/profile` - Update company profile (name, phone, timezone)
 - `PUT /api/company/business-hours` - Update business hours configuration
 - `PUT /api/company/appointment-settings` - Update appointment settings
+- `PUT /api/company/enable-branches` - Enable branch management feature (requires authentication)
 
 ### Services
 - `GET /api/services` - Get all services for authenticated company

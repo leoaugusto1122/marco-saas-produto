@@ -9,20 +9,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { industries } from "@shared/schema";
-import { Calendar, Plus, X } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-
-interface BranchFormData {
-  name: string;
-  address: string;
-  cnpj: string;
-  phone: string;
-}
 
 export default function Register() {
   const [, setLocation] = useLocation();
@@ -38,8 +30,6 @@ export default function Register() {
     phone: "",
     address: "",
   });
-  const [hasBranches, setHasBranches] = useState(false);
-  const [branches, setBranches] = useState<BranchFormData[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validateForm = () => {
@@ -109,21 +99,6 @@ export default function Register() {
     return value;
   };
 
-  const addBranch = () => {
-    setBranches([...branches, { name: "", address: "", cnpj: "", phone: "" }]);
-  };
-
-  const removeBranch = (index: number) => {
-    const newBranches = branches.filter((_, i) => i !== index);
-    setBranches(newBranches);
-  };
-
-  const updateBranch = (index: number, field: keyof BranchFormData, value: string) => {
-    const newBranches = [...branches];
-    newBranches[index] = { ...newBranches[index], [field]: value };
-    setBranches(newBranches);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -140,27 +115,12 @@ export default function Register() {
 
     try {
       const { confirmPassword, ...registerData } = formData;
-      
-      // Prepare data with branches if they exist
-      const filteredBranches = hasBranches && branches.length > 0 
-        ? branches.filter(b => b.name.trim() && b.address.trim() && b.phone.trim())
-        : [];
-      
-      const submissionData = {
-        ...registerData,
-        branches: filteredBranches.length > 0 ? filteredBranches : undefined
-      };
-      
-      console.log("Submitting registration - hasBranches:", hasBranches);
-      console.log("Submitting registration - branches:", submissionData.branches);
 
-      const response = await apiRequest("POST", "/api/register", submissionData);
+      await apiRequest("POST", "/api/register", registerData);
 
       toast({
         title: "Conta criada com sucesso!",
-        description: hasBranches && branches.length > 0 
-          ? `Empresa e ${branches.length} filial(is) cadastradas!`
-          : "Você será redirecionado para o dashboard.",
+        description: "Você será redirecionado para o dashboard.",
       });
 
       // Invalidate queries and redirect
@@ -376,115 +336,6 @@ export default function Register() {
                 <p className="text-sm text-destructive" data-testid="error-address">
                   {errors.address}
                 </p>
-              )}
-            </div>
-
-            {/* Branches Toggle */}
-            <div className="space-y-4 border-t pt-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label htmlFor="has-branches">Possui filiais?</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Cadastre suas filiais agora (opcional)
-                  </p>
-                </div>
-                <Switch
-                  id="has-branches"
-                  data-testid="switch-has-branches"
-                  checked={hasBranches}
-                  onCheckedChange={(checked) => {
-                    setHasBranches(checked);
-                    if (!checked) setBranches([]);
-                  }}
-                />
-              </div>
-
-              {hasBranches && (
-                <div className="space-y-4">
-                  {branches.map((branch, index) => (
-                    <Card key={index} className="p-4 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-foreground">
-                          Filial {index + 1}
-                        </h3>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removeBranch(index)}
-                          data-testid={`button-remove-branch-${index}`}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="space-y-2">
-                          <Label htmlFor={`branch-name-${index}`}>Nome da Filial *</Label>
-                          <Input
-                            id={`branch-name-${index}`}
-                            data-testid={`input-branch-name-${index}`}
-                            value={branch.name}
-                            onChange={(e) => updateBranch(index, "name", e.target.value)}
-                            placeholder="Ex: Unidade Centro"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor={`branch-address-${index}`}>Endereço *</Label>
-                          <Input
-                            id={`branch-address-${index}`}
-                            data-testid={`input-branch-address-${index}`}
-                            value={branch.address}
-                            onChange={(e) => updateBranch(index, "address", e.target.value)}
-                            placeholder="Rua, número, bairro, cidade - UF"
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div className="space-y-2">
-                            <Label htmlFor={`branch-cnpj-${index}`}>CNPJ (opcional)</Label>
-                            <Input
-                              id={`branch-cnpj-${index}`}
-                              data-testid={`input-branch-cnpj-${index}`}
-                              value={branch.cnpj}
-                              onChange={(e) =>
-                                updateBranch(index, "cnpj", formatCNPJ(e.target.value))
-                              }
-                              placeholder="00.000.000/0000-00"
-                              maxLength={18}
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <Label htmlFor={`branch-phone-${index}`}>Telefone *</Label>
-                            <Input
-                              id={`branch-phone-${index}`}
-                              data-testid={`input-branch-phone-${index}`}
-                              value={branch.phone}
-                              onChange={(e) =>
-                                updateBranch(index, "phone", formatPhone(e.target.value))
-                              }
-                              placeholder="(11) 99999-9999"
-                              maxLength={15}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={addBranch}
-                    data-testid="button-add-branch"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Adicionar Filial
-                  </Button>
-                </div>
               )}
             </div>
 

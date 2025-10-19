@@ -18,14 +18,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Registration endpoint
   app.post("/api/register", async (req: Request, res: Response) => {
     try {
-      // Extract branches from request body
-      const { branches: branchesData, ...companyData } = req.body;
-      
-      console.log("Registration request - Branches data:", branchesData);
-      console.log("Registration request - Has branches?", branchesData && branchesData.length > 0);
-      
       // Validate company data
-      const validatedData = insertCompanySchema.parse(companyData);
+      const validatedData = insertCompanySchema.parse(req.body);
 
       // Check if email already exists
       const existingEmail = await storage.getCompanyByEmail(validatedData.email);
@@ -43,11 +37,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Create company with optional branches
-      const { company, branches } = await storage.createCompany(validatedData, branchesData);
-      
-      console.log("Company created - hasBranches:", company.hasBranches);
-      console.log("Number of branches created:", branches.length);
+      // Create company (branches will be managed later in dashboard)
+      const { company } = await storage.createCompany(validatedData);
 
       // Set session
       req.session.companyId = company.id;
@@ -55,7 +46,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Return company without password
       const { password: _, ...companyWithoutPassword } = company;
-      return res.status(201).json({ company: companyWithoutPassword, branches });
+      return res.status(201).json({ company: companyWithoutPassword });
     } catch (error: any) {
       if (error.name === 'ZodError') {
         const validationError = fromZodError(error);

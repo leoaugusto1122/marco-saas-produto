@@ -1,0 +1,164 @@
+specificação Funcional — Módulo de Agendamentos (Empresa)
+🎯 Objetivo
+
+Permitir que empresas e autônomos realizem o gerenciamento completo de agendamentos, incluindo:
+
+Criação, edição, cancelamento e reagendamento.
+
+Associação com cliente, profissional, serviço, filial, data e hora.
+
+Controle de status e notificações.
+
+🧱 Estrutura da Tela
+🔹 Header
+
+Título: Agendamentos
+
+Descrição: “Gerencie todos os agendamentos da sua empresa”
+
+Botão principal: + Novo Agendamento
+
+Ação: abre o modal ou tela de criação de agendamento.
+
+🔹 Listagem / Calendário de Agendamentos
+
+Modo padrão: lista
+Alternar para calendário semanal/mensal (em breve)
+
+Campos principais exibidos:
+Campo	Descrição
+Cliente	Nome completo (com ícone para ver detalhes)
+Profissional	Nome do colaborador associado
+Serviço	Nome do serviço
+Data e Hora	Formato: DD/MM/YYYY - HH:mm
+Status	Pendente 🟠 / Confirmado 🟢 / Reagendamento 🔵 / Cancelado 🔴 / No-show ⚫
+Ações	Ver / Editar / Cancelar / Reagendar
+🧩 Fluxo: Novo Agendamento
+🧭 Etapa 1 — Identificação do Cliente
+
+Campo: CPF ou CNPJ
+
+Se cliente já existir: preencher automaticamente os dados (nome, telefone, e-mail).
+
+Se não existir: exibir opção “Cadastrar novo cliente”.
+
+Campos adicionais (auto/preenchidos ou manuais):
+
+Nome completo / Razão social
+
+Telefone
+
+E-mail
+
+🧭 Etapa 2 — Seleção do Serviço
+
+Campo: Serviço
+
+Listagem com base nos serviços cadastrados no menu “Gestão > Serviços”.
+
+Cada serviço traz duração e preço.
+
+Campo: Profissional
+
+Filtrado automaticamente pelos profissionais que executam o serviço selecionado.
+
+Campo: Filial
+
+Aparece apenas se a empresa tiver mais de uma filial cadastrada.
+
+🧭 Etapa 3 — Data e Hora
+
+Componente: seletor de data/hora (calendar picker)
+
+Mostrar apenas horários disponíveis de acordo com:
+
+Horário de funcionamento da empresa (configurações)
+
+Agenda do profissional (sem conflito com outros agendamentos)
+
+Regras configuráveis:
+
+Antecedência mínima (ex: 2h)
+
+Intervalo entre atendimentos (ex: 15min)
+
+🧭 Etapa 4 — Confirmação
+
+Resumo do agendamento:
+
+Cliente: Nome / Telefone
+
+Serviço: Nome / Valor
+
+Profissional: Nome
+
+Data e Hora
+
+Filial (se houver)
+
+Botões:
+
+Confirmar Agendamento (cria o registro)
+
+Voltar / Editar
+
+⚙️ Regras de Negócio
+Regra	Descrição
+RN01	Um cliente não pode ter dois agendamentos confirmados no mesmo horário.
+RN02	Um profissional não pode ter dois atendimentos simultâneos.
+RN03	A antecedência mínima deve respeitar o valor configurado nas “Configurações”.
+RN04	Se o cliente estiver cadastrado, o sistema deve puxar automaticamente os dados.
+RN05	O status inicial é Pendente, podendo ser alterado para Confirmado manualmente ou por lógica futura (ex: confirmação via WhatsApp).
+RN06	O sistema deve permitir reagendamento dentro do limite configurado (ex: até 3h antes do atendimento).
+RN07	Cancelamentos devem registrar o motivo e alterar o status para “Cancelado”.
+🔔 Notificações
+
+Ativar de acordo com as Configurações da empresa:
+
+Envio por e-mail ou WhatsApp para o cliente:
+
+Na criação: “Seu agendamento foi recebido!”
+
+Na confirmação: “Seu agendamento foi confirmado!”
+
+Antes do horário: lembrete (ex: 30 minutos antes)
+
+No reagendamento: mensagem com nova data/hora
+
+🎨 UI / UX
+
+Layout limpo e intuitivo
+
+Paleta Marcô:
+
+Fundo: branco
+
+Botões: azul claro (#3B82F6) → hover verde (#10B981)
+
+Ícones de status coloridos:
+
+🟠 Pendente
+
+🟢 Confirmado
+
+🔵 Reagendamento
+
+🔴 Cancelado
+
+⚫ No-show
+
+🧰 Back-end / Banco
+
+Tabela: agendamentos
+
+Campo	Tipo	Observação
+id	UUID	identificador único
+cliente_id	FK	referência ao cliente
+profissional_id	FK	referência ao profissional
+filial_id	FK (opcional)	referência à filial
+servico_id	FK	referência ao serviço
+data_hora	datetime	data e hora do agendamento
+status	enum	pendente, confirmado, reagendamento, cancelado, no_show
+observacoes	text	observações internas
+criado_em	timestamp	data/hora da criação
+atualizado_em	timestamp	data/hora da atualização

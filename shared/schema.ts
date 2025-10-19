@@ -156,9 +156,13 @@ export const services = pgTable("services", {
 export const insertServiceSchema = createInsertSchema(services).omit({
   id: true,
   createdAt: true,
+  companyId: true,
 }).extend({
   price: z.coerce.number().positive("Preço deve ser maior que zero"),
   durationMinutes: z.coerce.number().positive("Duração deve ser maior que zero"),
+  branchId: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
+  imageUrl: z.string().optional().nullable(),
 });
 
 export type InsertService = z.infer<typeof insertServiceSchema>;
@@ -181,6 +185,12 @@ export const professionals = pgTable("professionals", {
 export const insertProfessionalSchema = createInsertSchema(professionals).omit({
   id: true,
   createdAt: true,
+  companyId: true,
+}).extend({
+  branchId: z.string().optional().nullable(),
+  email: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+  photoUrl: z.string().optional().nullable(),
 });
 
 export type InsertProfessional = z.infer<typeof insertProfessionalSchema>;

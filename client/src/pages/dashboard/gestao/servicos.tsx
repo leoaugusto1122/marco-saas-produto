@@ -160,9 +160,16 @@ export default function Servicos() {
       const service = services.find(s => s.id === id);
       if (!service) throw new Error("Serviço não encontrado");
       
+      // Send only the fields from insertServiceSchema (exclude id, createdAt, companyId)
       return apiRequest("PUT", `/api/services/${id}`, {
-        ...service,
+        name: service.name,
+        description: service.description,
+        durationMinutes: service.durationMinutes,
+        price: service.price,
+        imageUrl: service.imageUrl,
         isActive,
+        branchId: service.branchId,
+        professionalIds: service.professionalIds || [],
       });
     },
     onSuccess: (_, variables) => {
@@ -300,10 +307,15 @@ export default function Servicos() {
   };
 
   const onSubmit = (data: ServiceFormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
+    
     const formData = {
       ...data,
       professionalIds: selectedProfessionals,
     };
+
+    console.log("Sending to API:", formData);
 
     if (editingService) {
       updateServiceMutation.mutate({ id: editingService.id, data: formData });

@@ -137,9 +137,16 @@ export default function Profissionais() {
       const professional = professionals.find(p => p.id === id);
       if (!professional) throw new Error("Profissional não encontrado");
       
+      // Send only the fields from insertProfessionalSchema (exclude id, createdAt, companyId)
       return apiRequest("PUT", `/api/professionals/${id}`, {
-        ...professional,
+        name: professional.name,
+        specialty: professional.specialty,
+        email: professional.email,
+        phone: professional.phone,
+        photoUrl: professional.photoUrl,
         isActive,
+        branchId: professional.branchId,
+        serviceIds: professional.serviceIds || [],
       });
     },
     onSuccess: (_, variables) => {

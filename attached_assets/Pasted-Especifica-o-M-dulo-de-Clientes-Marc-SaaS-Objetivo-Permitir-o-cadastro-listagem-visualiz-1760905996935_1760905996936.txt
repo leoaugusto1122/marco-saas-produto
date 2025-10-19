@@ -1,0 +1,191 @@
+Especificação — Módulo de Clientes (Marcô SaaS)
+🎯 Objetivo
+
+Permitir o cadastro, listagem, visualização e histórico de clientes vinculados a uma empresa (ou filial), com suporte a busca automática por CPF/CNPJ e histórico completo de agendamentos.
+
+🔧 Estrutura Geral
+
+O módulo Clientes será acessado pelo menu lateral principal:
+
+Marcô > Clientes
+
+
+Ao acessar, o sistema apresentará uma tela com:
+
+Tabela/Listagem de Clientes
+
+Botão “Novo Cliente”
+
+Busca por nome, CPF, e-mail ou telefone
+
+Acesso rápido ao histórico de agendamentos de cada cliente
+
+🧱 1️⃣ Cadastro de Cliente
+📍 Requisitos Funcionais
+Campo	Obrigatório	Tipo	Observações
+Nome completo	✅	Texto	Ex: João da Silva
+CPF/CNPJ	✅	Texto (máscara automática)	Ex: 123.456.789-00 ou 12.345.678/0001-99
+E-mail	✅	Texto / e-mail válido	Ex: cliente@email.com
+
+Telefone	✅	Texto (máscara automática)	Ex: (11) 98888-7777
+Data de nascimento	❌	Data	Opcional, para personalização futura
+Observações	❌	Texto longo	Ex: “Prefere atendimento às segundas”
+Filial vinculada	✅	Dropdown	Exibe apenas se a empresa tiver filiais cadastradas
+🔎 Regras Específicas
+🔹 Busca Automática por CPF/CNPJ
+
+Ao digitar o CPF/CNPJ, o sistema consulta se o cliente já existe no banco da empresa.
+
+Se existir → preencher automaticamente os dados na tela.
+
+Se não existir → habilitar os campos para novo cadastro.
+
+💡 Objetivo: evitar duplicidade e agilizar o fluxo de agendamento.
+
+🔹 Validação de E-mail e CPF
+
+E-mail deve ser válido (regex).
+
+CPF ou CNPJ devem ser válidos conforme máscara e dígito verificador.
+
+🔹 Associação com Filial
+
+Cada cliente é associado à empresa principal ou a uma filial específica.
+
+Se a empresa não possuir filiais, esse campo é ocultado.
+
+🗂️ 2️⃣ Listagem de Clientes
+📍 Elementos da Tela
+Elemento	Função
+🔍 Campo de busca	Buscar por nome, CPF, telefone ou e-mail
+➕ Botão “Novo Cliente”	Abre modal ou página de cadastro
+📋 Tabela de clientes	Exibe lista paginada ou infinita de clientes cadastrados
+🕓 Ações rápidas	“Ver histórico”, “Editar”, “Excluir”
+📋 Tabela de Clientes — Colunas Padrão
+Coluna	Descrição	Exemplo
+Nome	Nome completo do cliente	João da Silva
+CPF/CNPJ	Documento	123.456.789-00
+Telefone	Contato	(11) 98888-7777
+E-mail	E-mail do cliente	joao@email.com
+
+Último agendamento	Data do último atendimento	18/10/2025
+Status	Ativo / Inativo	Ativo
+Ações	Ícones (Histórico, Editar, Excluir)	🔍 ✏️ 🗑️
+🔎 Filtros Avançados (opcional futuro)
+
+Status do cliente (ativo/inativo)
+
+Período de cadastro
+
+Filial vinculada
+
+Serviço mais utilizado
+
+🕓 3️⃣ Histórico de Agendamentos do Cliente
+📍 Acesso
+
+Botão “🔍 Ver histórico” na linha do cliente.
+
+Abre um painel lateral (drawer) ou modal detalhado.
+
+📋 Informações Exibidas
+Campo	Descrição	Exemplo
+Nome do cliente	Nome completo	João da Silva
+Total de agendamentos	Número total de registros	5 agendamentos
+Último atendimento	Data e hora	15/10/2025 - 14h00
+Profissional	Nome do profissional atendente	Marcos Vieira
+Serviço	Serviço realizado	Corte de cabelo
+Status	Pendente / Confirmado / Concluído / Cancelado / No-show	Concluído
+Observações	Campo de texto livre	“Cliente atrasou 10 minutos.”
+🔁 Ações Disponíveis
+
+Reagendar (se permitido nas configurações da empresa)
+
+Duplicar agendamento (repetir o mesmo serviço)
+
+Cancelar agendamento futuro
+
+Enviar lembrete (WhatsApp / e-mail)
+
+✏️ 4️⃣ Edição de Cliente
+📍 Regras
+
+Permitir atualização de nome, e-mail, telefone, observações e filial vinculada.
+
+CPF/CNPJ não pode ser alterado (chave de identificação primária).
+
+Ações de edição devem registrar data e usuário que realizou a alteração.
+
+🧭 Ações de Interface
+
+Botão “Editar” na tabela → abre modal com dados preenchidos.
+
+Após salvar, mostrar feedback visual:
+
+“Dados do cliente atualizados com sucesso!”
+
+🧾 5️⃣ Exclusão de Cliente
+📍 Regras
+
+A exclusão é lógica, não física (mantém o histórico de agendamentos).
+
+Ao excluir:
+
+O cliente fica com status “Inativo”;
+
+Não pode mais ser selecionado para novos agendamentos;
+
+Continua visível no histórico.
+
+Mensagem de Confirmação:
+
+“Deseja realmente inativar este cliente? Os históricos serão mantidos.”
+
+💬 6️⃣ Mensagens e Feedbacks
+Ação	Mensagem
+Cliente já cadastrado	“Cliente já existe. Dados preenchidos automaticamente.”
+Cadastro concluído	“Cliente cadastrado com sucesso!”
+Edição concluída	“Dados atualizados com sucesso!”
+Exclusão (inativação)	“Cliente inativado. Histórico preservado.”
+Erro de validação	“Verifique os campos obrigatórios.”
+🧠 7️⃣ Regras de Negócio Resumidas
+Regra	Descrição
+CPF/CNPJ é identificador único por empresa	Evita duplicidade
+Busca automática no cadastro	Preenche dados existentes
+Associação com filial é opcional	Depende da estrutura da empresa
+Exclusão é lógica	Mantém histórico
+Histórico vinculado ao cliente	Mostra todos os agendamentos realizados
+📱 8️⃣ Layout Sugerido (Fluxo Visual)
+
+Página Clientes
+
+[ 🔍 Buscar cliente... ]    [ ➕ Novo Cliente ]
+
+---------------------------------------------------------
+| Nome         | CPF        | Telefone     | Último Ag. |
+---------------------------------------------------------
+| João Silva   | 123...789  | (11) 98888.. | 15/10/25   | [Histórico] [Editar] [Excluir]
+| Maria Souza  | 987...321  | (11) 97777.. | 17/10/25   | [Histórico] [Editar] [Excluir]
+---------------------------------------------------------
+
+
+Modal Novo Cliente
+
+Nome: [__________]
+CPF/CNPJ: [__________]
+E-mail: [__________]
+Telefone: [__________]
+Filial: [dropdown]
+Observações: [__________]
+
+[Salvar]  [Cancelar]
+
+
+Drawer Histórico do Cliente
+
+João da Silva — 5 agendamentos
+
+15/10/25 - Corte - Marcos Vieira - ✅ Concluído
+12/10/25 - Barba - Marcos Vieira - ❌ No-show
+07/10/25 - Corte - Lucas Lima - ✅ Concluído
+...

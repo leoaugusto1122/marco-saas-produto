@@ -857,8 +857,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Não autenticado" });
       }
 
+      const { includeInactive } = req.query;
       const clients = await storage.getClientsByCompanyId(req.session.companyId);
-      return res.status(200).json(clients);
+      
+      // Filter out inactive clients unless explicitly requested
+      const filteredClients = includeInactive === 'true' 
+        ? clients 
+        : clients.filter(c => c.isActive);
+      
+      return res.status(200).json(filteredClients);
     } catch (error) {
       console.error("Error fetching clients:", error);
       return res.status(500).json({ error: "Erro ao buscar clientes" });
@@ -946,11 +953,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Não autenticado" });
       }
 
-      await storage.deleteClient(req.params.id);
-      return res.status(204).send();
+      // Logical deletion: set isActive to false
+      await storage.updateClient(req.params.id, { isActive: false });
+      const updatedClient = await storage.getClient(req.params.id);
+      
+      return res.status(200).json(updatedClient);
     } catch (error) {
-      console.error("Error deleting client:", error);
-      return res.status(500).json({ error: "Erro ao excluir cliente" });
+      console.error("Error inactivating client:", error);
+      return res.status(500).json({ error: "Erro ao inativar cliente" });
+    }
+  });
+
+  // Get client appointment history
+  app.get("/api/clients/:id/appointments", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const client = await storage.getClient(req.params.id);
+      if (!client || client.companyId !== req.session.companyId) {
+        return res.status(404).json({ error: "Cliente não encontrado" });
+      }
+
+      // Get all appointments for this client
+      const allAppointments = await storage.getAppointmentsByCompanyId(req.session.companyId);
+      const clientAppointments = allAppointments.filter(apt => apt.clientId === req.params.id);
+      
+      // Sort by date descending (most recent first)
+      clientAppointments.sort((a, b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime());
+      
+      return res.status(200).json(clientAppointments);
+    } catch (error) {
+      console.error("Error fetching client appointments:", error);
+      return res.status(500).json({ error: "Erro ao buscar histórico de agendamentos" });
     }
   });
 

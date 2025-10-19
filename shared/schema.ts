@@ -216,10 +216,14 @@ export type ServiceProfessional = typeof serviceProfessionals.$inferSelect;
 export const clients = pgTable("clients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+  branchId: varchar("branch_id").references(() => branches.id, { onDelete: 'set null' }),
   name: text("name").notNull(),
   cpfCnpj: varchar("cpf_cnpj", { length: 18 }).notNull(),
   phone: varchar("phone", { length: 20 }).notNull(),
   email: text("email"),
+  birthDate: timestamp("birth_date"),
+  notes: text("notes"),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -229,6 +233,9 @@ export const insertClientSchema = createInsertSchema(clients).omit({
   companyId: true,
 }).extend({
   email: z.string().email().optional().nullable(),
+  branchId: z.string().optional().nullable(),
+  birthDate: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
 });
 
 export type InsertClient = z.infer<typeof insertClientSchema>;

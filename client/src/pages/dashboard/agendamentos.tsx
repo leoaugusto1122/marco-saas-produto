@@ -103,7 +103,10 @@ export default function Agendamentos() {
       return apiRequest("PUT", `/api/appointments/${id}/status`, { status });
     },
     onSuccess: () => {
+      // Invalidate appointments and client history
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      
       toast({
         title: "Status atualizado!",
         description: "O status do agendamento foi atualizado com sucesso.",
@@ -123,7 +126,10 @@ export default function Agendamentos() {
       return apiRequest("DELETE", `/api/appointments/${id}`);
     },
     onSuccess: () => {
+      // Invalidate appointments and client history
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      
       toast({
         title: "Agendamento excluído!",
         description: "O agendamento foi excluído com sucesso.",

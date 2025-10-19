@@ -190,6 +190,10 @@ export function NewAppointmentWizard({ appointment, onClose, onSuccess }: NewApp
       return response.json() as Promise<Appointment>;
     },
     onSuccess: () => {
+      // Invalidate appointments and client history
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      
       toast({
         title: appointment ? "Agendamento atualizado!" : "Agendamento criado!",
         description: appointment 

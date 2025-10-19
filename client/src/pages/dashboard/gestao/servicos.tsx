@@ -31,7 +31,7 @@ import {
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Edit, Trash2, Clock, DollarSign } from "lucide-react";
+import { Plus, Edit, Trash2, Clock, DollarSign, Upload, X, Image as ImageIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -46,11 +46,28 @@ type ServiceFormData = z.infer<typeof serviceFormSchema>;
 
 type ServiceWithProfessionals = Service & { professionalIds: string[] };
 
+// Helper function to format currency
+const formatCurrency = (value: number | string): string => {
+  const numValue = typeof value === 'string' ? parseFloat(value) || 0 : value;
+  return numValue.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+};
+
+// Helper function to parse currency string to number
+const parseCurrency = (value: string): number => {
+  const cleanValue = value.replace(/[^\d,]/g, '').replace(',', '.');
+  return parseFloat(cleanValue) || 0;
+};
+
 export default function Servicos() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServiceWithProfessionals | null>(null);
   const [selectedProfessionals, setSelectedProfessionals] = useState<string[]>([]);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string>("");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const { data: services = [], isLoading: servicesLoading } = useQuery<ServiceWithProfessionals[]>({
     queryKey: ["/api/services"],
@@ -137,15 +154,84 @@ export default function Servicos() {
     },
   });
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        variant: "destructive",
+        title: "Tipo de arquivo inválido",
+        description: "Aceita apenas PNG, JPG e JPEG",
+      });
+      return;
+    }
+
+    if (file.size > 5242880) {
+      toast({
+        variant: "destructive",
+        title: "Arquivo muito grande",
+        description: "O tamanho máximo é 5MB",
+      });
+      return;
+    }
+
+    setIsUploadingImage(true);
+
+    try {
+      // Get upload URL
+      const uploadParams = await apiRequest("POST", "/api/objects/upload", {
+        contentType: file.type,
+      }) as { url: string };
+
+      // Upload file
+      const uploadResponse = await fetch(uploadParams.url, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type,
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error("Erro ao fazer upload");
+      }
+
+      // Set ACL to public
+      const aclResponse = await apiRequest("PUT", "/api/service-image", {
+        imageURL: uploadParams.url,
+      }) as { objectPath: string };
+
+      setUploadedImageUrl(aclResponse.objectPath);
+      form.setValue("imageUrl", aclResponse.objectPath);
+      
+      toast({
+        title: "Imagem carregada!",
+        description: "A imagem foi carregada com sucesso.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao fazer upload",
+        description: "Tente novamente mais tarde",
+      });
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
   const handleOpenDialog = (service?: ServiceWithProfessionals) => {
     if (service) {
       setEditingService(service);
       setSelectedProfessionals(service.professionalIds || []);
+      setUploadedImageUrl(service.imageUrl || "");
       form.reset({
         name: service.name,
         description: service.description || "",
         durationMinutes: service.durationMinutes,
         price: Number(service.price),
+        imageUrl: service.imageUrl || undefined,
         isActive: service.isActive,
         branchId: service.branchId || undefined,
         professionalIds: service.professionalIds || [],
@@ -153,11 +239,13 @@ export default function Servicos() {
     } else {
       setEditingService(null);
       setSelectedProfessionals([]);
+      setUploadedImageUrl("");
       form.reset({
         name: "",
         description: "",
         durationMinutes: 30,
         price: 0,
+        imageUrl: undefined,
         isActive: true,
         branchId: undefined,
         professionalIds: [],
@@ -170,6 +258,7 @@ export default function Servicos() {
     setIsDialogOpen(false);
     setEditingService(null);
     setSelectedProfessionals([]);
+    setUploadedImageUrl("");
     form.reset();
   };
 
@@ -369,6 +458,52 @@ export default function Servicos() {
                 )}
               />
 
+              <div>
+                <Label htmlFor="service-image">Imagem do Serviço</Label>
+                <div className="mt-2 flex items-center gap-4">
+                  {uploadedImageUrl ? (
+                    <div className="relative">
+                      <img
+                        src={uploadedImageUrl}
+                        alt="Service preview"
+                        className="w-32 h-32 rounded-md object-cover"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                        onClick={() => {
+                          setUploadedImageUrl("");
+                          form.setValue("imageUrl", undefined);
+                        }}
+                        data-testid="button-remove-service-image"
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="w-32 h-32 border-2 border-dashed rounded-md flex items-center justify-center bg-muted">
+                      <ImageIcon className="h-12 w-12 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div>
+                    <Input
+                      id="service-image"
+                      type="file"
+                      accept="image/png,image/jpeg,image/jpg"
+                      onChange={handleImageUpload}
+                      disabled={isUploadingImage}
+                      className="max-w-xs"
+                      data-testid="input-service-image"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      PNG, JPG ou JPEG (máx. 5MB)
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -394,15 +529,26 @@ export default function Servicos() {
                   name="price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Preço (R$) *</FormLabel>
+                      <FormLabel>Preço *</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          step="0.01"
-                          placeholder="80.00"
-                          data-testid="input-service-price"
-                        />
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                            R$
+                          </span>
+                          <Input
+                            {...field}
+                            type="text"
+                            placeholder="0,00"
+                            className="pl-10"
+                            value={field.value ? field.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                            onChange={(e) => {
+                              const value = e.target.value.replace(/\D/g, '');
+                              const numValue = parseInt(value || '0') / 100;
+                              field.onChange(numValue);
+                            }}
+                            data-testid="input-service-price"
+                          />
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>

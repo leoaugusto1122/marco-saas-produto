@@ -146,7 +146,7 @@ export function AppSidebar() {
                       isActive={isActive}
                       data-testid={`button-menu-${item.title.toLowerCase()}`}
                     >
-                      <Link href={item.url}>
+                      <Link href={item.url!}>
                         <item.icon />
                         <span>{item.title}</span>
                       </Link>

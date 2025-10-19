@@ -714,6 +714,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update service image with ACL
+  app.put("/api/service-image", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      if (!req.body.imageURL) {
+        return res.status(400).json({ 
+          error: "imageURL é obrigatório" 
+        });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: req.session.companyId,
+          visibility: "public",
+        },
+      );
+
+      return res.status(200).json({
+        objectPath: objectPath,
+      });
+    } catch (error) {
+      console.error("Error setting service image:", error);
+      return res.status(500).json({ 
+        error: "Erro ao atualizar imagem" 
+      });
+    }
+  });
+
+  // Branch (Filiais) Routes
+  app.get("/api/branches", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const branches = await storage.getBranchesByCompanyId(req.session.companyId);
+      return res.status(200).json(branches);
+    } catch (error) {
+      console.error("Error fetching branches:", error);
+      return res.status(500).json({ error: "Erro ao buscar filiais" });
+    }
+  });
+
+  app.post("/api/branches", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const branch = await storage.createBranch({
+        ...req.body,
+        companyId: req.session.companyId,
+      });
+      return res.status(201).json(branch);
+    } catch (error) {
+      console.error("Error creating branch:", error);
+      return res.status(500).json({ error: "Erro ao criar filial" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

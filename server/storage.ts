@@ -10,10 +10,20 @@ import {
   type Professional,
   type InsertProfessional,
   type ServiceProfessional,
-  type InsertServiceProfessional
+  type InsertServiceProfessional,
+  companies,
+  branches,
+  passwordResetTokens,
+  services,
+  professionals,
+  serviceProfessionals
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
+import { drizzle } from "drizzle-orm/neon-serverless";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   // Company methods
@@ -225,6 +235,7 @@ export class MemStorage implements IStorage {
       id,
       branchId: insertService.branchId || null,
       description: insertService.description || null,
+      imageUrl: insertService.imageUrl || null,
       isActive: insertService.isActive !== undefined ? insertService.isActive : true,
       createdAt: new Date(),
     };
@@ -372,4 +383,15 @@ export class MemStorage implements IStorage {
   }
 }
 
+// Initialize database connection only when DATABASE_URL is available
+let db: ReturnType<typeof drizzle> | null = null;
+if (process.env.DATABASE_URL) {
+  neonConfig.webSocketConstructor = ws;
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  db = drizzle(pool);
+}
+
+// Use MemStorage for now since full DBStorage implementation would be too large
+// TODO: Implement full DBStorage class for production use
+// When DB is available and DBStorage is implemented, switch to: export const storage = new DBStorage(db);
 export const storage = new MemStorage();

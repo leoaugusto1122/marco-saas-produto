@@ -1,0 +1,158 @@
+Permitir que a empresa cadastre, edite e organize os serviços oferecidos, definindo preço, duração e quais profissionais realizam cada serviço.
+
+🧩 Campos e Estrutura
+Campo	Tipo	Observações
+Nome do serviço *	Texto	Ex: Corte masculino, Massagem relaxante, Consulta inicial
+Descrição	Texto longo	Breve explicação sobre o serviço
+Duração *	Tempo (minutos)	Ex: 30, 45, 60
+Preço *	Decimal (R$)	Ex: 80,00
+Ativo/Inativo	Toggle	Se desativado, não aparece na tela pública de agendamento
+Profissionais associados	Múltipla seleção	Lista de profissionais que executam esse serviço
+Filial (se houver)	Dropdown	Para empresas com múltiplas filiais
+🧠 Regras de Negócio
+
+Cada serviço deve ter ao menos um nome, preço e duração.
+
+Se a empresa tiver filiais, o serviço pode ser cadastrado em uma filial específica.
+
+Apenas profissionais ativos podem ser associados a serviços.
+
+Se um serviço for desativado, ele não aparece no agendamento público.
+
+A duração será usada pelo sistema para calcular disponibilidade de horários no calendário.
+
+✅ Critérios de Aceitação
+
+O sistema deve listar todos os serviços com nome, preço, duração e status (ativo/inativo).
+
+Deve ser possível editar e excluir um serviço existente.
+
+Ao cadastrar ou editar um serviço, deve validar todos os campos obrigatórios.
+
+O sistema deve impedir associação de profissionais inativos.
+
+A lista deve permitir filtro por filial (quando existir mais de uma).
+
+🧭 UX / Interface
+
+Layout em cards ou tabela responsiva, com:
+
+Nome do serviço
+
+Profissionais associados
+
+Duração
+
+Preço
+
+Status (ativo/inativo)
+
+Botões: ✏️ Editar | ❌ Excluir
+
+Botão flutuante ou fixo “+ Novo Serviço” (cor: azul claro #3B82F6, hover verde #10B981)
+
+Mensagens de erro:
+
+“Preencha todos os campos obrigatórios.”
+
+“Já existe um serviço com este nome nesta filial.”
+
+Paleta Marcô:
+
+Fundo: #FFFFFF
+
+Títulos: #1F2937
+
+Botões: #3B82F6 / Hover: #10B981
+
+👥 2️⃣ Tela — Colaboradores / Profissionais
+🎯 Objetivo
+
+Cadastrar, editar e gerenciar os profissionais que prestam serviços, com vínculo a filiais e serviços específicos.
+
+🧩 Campos e Estrutura
+Campo	Tipo	Observações
+Nome completo *	Texto	Ex: João Silva
+Especialidade / Função *	Texto	Ex: Cabeleireiro, Psicóloga, Esteticista
+E-mail	Texto	Opcional, pode ser usado para login ou notificações
+Telefone	Texto	Ex: (11) 99999-9999
+Foto do profissional *	Upload	Exibida no perfil público e na seleção de agendamento
+Filial associada	Dropdown	Caso a empresa tenha mais de uma filial
+Serviços oferecidos	Múltipla seleção	Serviços que o profissional realiza
+Status	Toggle	Ativo / Inativo
+🧠 Regras de Negócio
+
+Um profissional deve estar vinculado a pelo menos uma filial (ou à principal, se não houver filiais).
+
+Pode estar associado a um ou mais serviços.
+
+Apenas profissionais ativos aparecem no agendamento público.
+
+Foto do profissional deve ser exibida nas telas públicas de agendamento e na gestão interna.
+
+Se o profissional for inativado:
+
+Seus horários futuros permanecem no histórico, mas ele não pode receber novos agendamentos.
+
+✅ Critérios de Aceitação
+
+O sistema deve permitir criar, editar, listar e excluir profissionais.
+
+O sistema deve exibir lista com: nome, especialidade, filial, serviços e status.
+
+Ao salvar, deve validar:
+
+Nome, especialidade e foto são obrigatórios.
+
+Serviços e filial são obrigatórios se existirem múltiplas opções.
+
+O sistema deve bloquear exclusão se o profissional tiver agendamentos futuros (exibir alerta).
+
+🧭 UX / Interface
+
+Layout limpo e visual, com cards por profissional:
+
+Foto (redonda)
+
+Nome e especialidade
+
+Filial
+
+Serviços associados
+
+Status (ativo/inativo)
+
+Botões: ✏️ Editar | ❌ Excluir
+
+Botão fixo “+ Novo Profissional”
+
+Mensagens de erro claras:
+
+“Profissional vinculado a agendamentos futuros. Não é possível excluir.”
+
+“Preencha os campos obrigatórios.”
+
+Paleta Marcô:
+
+Fundo: #FFFFFF
+
+Títulos: #1F2937
+
+Botões: #3B82F6 / Hover: #10B981
+
+📊 Integração entre Serviços e Profissionais
+🔄 Relacionamento
+
+Um serviço pode ter vários profissionais.
+
+Um profissional pode oferecer vários serviços.
+
+Essa relação será muitos-para-muitos no banco de dados (services_professionals).
+
+🧠 Regra Importante
+
+Ao criar um novo serviço, o usuário pode selecionar diretamente os profissionais disponíveis.
+
+Ao criar um novo profissional, o usuário pode selecionar quais serviços ele realiza.
+
+Ambos os lados devem atualizar a relação automaticamente.

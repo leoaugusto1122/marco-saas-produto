@@ -1,4 +1,17 @@
-import { type Company, type InsertCompany, type Branch, type InsertBranch, type PasswordResetToken, type InsertPasswordResetToken } from "@shared/schema";
+import { 
+  type Company, 
+  type InsertCompany, 
+  type Branch, 
+  type InsertBranch, 
+  type PasswordResetToken, 
+  type InsertPasswordResetToken,
+  type Service,
+  type InsertService,
+  type Professional,
+  type InsertProfessional,
+  type ServiceProfessional,
+  type InsertServiceProfessional
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 
@@ -22,17 +35,43 @@ export interface IStorage {
   getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined>;
   markTokenAsUsed(tokenId: string): Promise<void>;
   updateCompanyPassword(companyId: string, newPassword: string): Promise<void>;
+  
+  // Service methods
+  getServicesByCompanyId(companyId: string): Promise<Service[]>;
+  getService(id: string): Promise<Service | undefined>;
+  createService(service: InsertService, professionalIds?: string[]): Promise<Service>;
+  updateService(id: string, service: Partial<InsertService>, professionalIds?: string[]): Promise<void>;
+  deleteService(id: string): Promise<void>;
+  
+  // Professional methods
+  getProfessionalsByCompanyId(companyId: string): Promise<Professional[]>;
+  getProfessional(id: string): Promise<Professional | undefined>;
+  createProfessional(professional: InsertProfessional, serviceIds?: string[]): Promise<Professional>;
+  updateProfessional(id: string, professional: Partial<InsertProfessional>, serviceIds?: string[]): Promise<void>;
+  deleteProfessional(id: string): Promise<void>;
+  
+  // Service-Professional relationship methods
+  getServiceProfessionals(serviceId: string): Promise<string[]>;
+  getProfessionalServices(professionalId: string): Promise<string[]>;
+  linkServiceProfessional(serviceId: string, professionalId: string): Promise<void>;
+  unlinkServiceProfessional(serviceId: string, professionalId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
   private companies: Map<string, Company>;
   private branches: Map<string, Branch>;
   private passwordResetTokens: Map<string, PasswordResetToken>;
+  private services: Map<string, Service>;
+  private professionals: Map<string, Professional>;
+  private serviceProfessionals: Map<string, ServiceProfessional>;
 
   constructor() {
     this.companies = new Map();
     this.branches = new Map();
     this.passwordResetTokens = new Map();
+    this.services = new Map();
+    this.professionals = new Map();
+    this.serviceProfessionals = new Map();
   }
 
   async getCompany(id: string): Promise<Company | undefined> {
@@ -164,6 +203,168 @@ export class MemStorage implements IStorage {
       company.whatsappNotificationsEnabled = settings.whatsappNotificationsEnabled;
       company.whatsappNotificationMinutes = settings.whatsappNotificationMinutes;
       this.companies.set(companyId, company);
+    }
+  }
+
+  // Service methods
+  async getServicesByCompanyId(companyId: string): Promise<Service[]> {
+    return Array.from(this.services.values()).filter(
+      (service) => service.companyId === companyId,
+    );
+  }
+
+  async getService(id: string): Promise<Service | undefined> {
+    return this.services.get(id);
+  }
+
+  async createService(insertService: InsertService, professionalIds?: string[]): Promise<Service> {
+    const id = randomUUID();
+    const service: Service = {
+      ...insertService,
+      id,
+      branchId: insertService.branchId || null,
+      description: insertService.description || null,
+      createdAt: new Date(),
+    };
+    this.services.set(id, service);
+
+    if (professionalIds && professionalIds.length > 0) {
+      for (const professionalId of professionalIds) {
+        await this.linkServiceProfessional(id, professionalId);
+      }
+    }
+
+    return service;
+  }
+
+  async updateService(id: string, updateData: Partial<InsertService>, professionalIds?: string[]): Promise<void> {
+    const service = this.services.get(id);
+    if (service) {
+      Object.assign(service, updateData);
+      this.services.set(id, service);
+
+      if (professionalIds !== undefined) {
+        const existingLinks = Array.from(this.serviceProfessionals.values())
+          .filter(sp => sp.serviceId === id);
+        
+        for (const link of existingLinks) {
+          this.serviceProfessionals.delete(link.id);
+        }
+
+        for (const professionalId of professionalIds) {
+          await this.linkServiceProfessional(id, professionalId);
+        }
+      }
+    }
+  }
+
+  async deleteService(id: string): Promise<void> {
+    this.services.delete(id);
+    const links = Array.from(this.serviceProfessionals.values())
+      .filter(sp => sp.serviceId === id);
+    for (const link of links) {
+      this.serviceProfessionals.delete(link.id);
+    }
+  }
+
+  // Professional methods
+  async getProfessionalsByCompanyId(companyId: string): Promise<Professional[]> {
+    return Array.from(this.professionals.values()).filter(
+      (professional) => professional.companyId === companyId,
+    );
+  }
+
+  async getProfessional(id: string): Promise<Professional | undefined> {
+    return this.professionals.get(id);
+  }
+
+  async createProfessional(insertProfessional: InsertProfessional, serviceIds?: string[]): Promise<Professional> {
+    const id = randomUUID();
+    const professional: Professional = {
+      ...insertProfessional,
+      id,
+      branchId: insertProfessional.branchId || null,
+      email: insertProfessional.email || null,
+      phone: insertProfessional.phone || null,
+      photoUrl: insertProfessional.photoUrl || null,
+      createdAt: new Date(),
+    };
+    this.professionals.set(id, professional);
+
+    if (serviceIds && serviceIds.length > 0) {
+      for (const serviceId of serviceIds) {
+        await this.linkServiceProfessional(serviceId, id);
+      }
+    }
+
+    return professional;
+  }
+
+  async updateProfessional(id: string, updateData: Partial<InsertProfessional>, serviceIds?: string[]): Promise<void> {
+    const professional = this.professionals.get(id);
+    if (professional) {
+      Object.assign(professional, updateData);
+      this.professionals.set(id, professional);
+
+      if (serviceIds !== undefined) {
+        const existingLinks = Array.from(this.serviceProfessionals.values())
+          .filter(sp => sp.professionalId === id);
+        
+        for (const link of existingLinks) {
+          this.serviceProfessionals.delete(link.id);
+        }
+
+        for (const serviceId of serviceIds) {
+          await this.linkServiceProfessional(serviceId, id);
+        }
+      }
+    }
+  }
+
+  async deleteProfessional(id: string): Promise<void> {
+    this.professionals.delete(id);
+    const links = Array.from(this.serviceProfessionals.values())
+      .filter(sp => sp.professionalId === id);
+    for (const link of links) {
+      this.serviceProfessionals.delete(link.id);
+    }
+  }
+
+  // Service-Professional relationship methods
+  async getServiceProfessionals(serviceId: string): Promise<string[]> {
+    return Array.from(this.serviceProfessionals.values())
+      .filter(sp => sp.serviceId === serviceId)
+      .map(sp => sp.professionalId);
+  }
+
+  async getProfessionalServices(professionalId: string): Promise<string[]> {
+    return Array.from(this.serviceProfessionals.values())
+      .filter(sp => sp.professionalId === professionalId)
+      .map(sp => sp.serviceId);
+  }
+
+  async linkServiceProfessional(serviceId: string, professionalId: string): Promise<void> {
+    const existingLink = Array.from(this.serviceProfessionals.values())
+      .find(sp => sp.serviceId === serviceId && sp.professionalId === professionalId);
+    
+    if (!existingLink) {
+      const id = randomUUID();
+      const link: ServiceProfessional = {
+        id,
+        serviceId,
+        professionalId,
+        createdAt: new Date(),
+      };
+      this.serviceProfessionals.set(id, link);
+    }
+  }
+
+  async unlinkServiceProfessional(serviceId: string, professionalId: string): Promise<void> {
+    const link = Array.from(this.serviceProfessionals.values())
+      .find(sp => sp.serviceId === serviceId && sp.professionalId === professionalId);
+    
+    if (link) {
+      this.serviceProfessionals.delete(link.id);
     }
   }
 }

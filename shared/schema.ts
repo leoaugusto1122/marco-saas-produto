@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean, integer, json } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, json, decimal } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -138,3 +138,65 @@ export const benefits: Benefit[] = [
     icon: "Users",
   },
 ];
+
+// Services table
+export const services = pgTable("services", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+  branchId: varchar("branch_id").references(() => branches.id, { onDelete: 'cascade' }),
+  name: text("name").notNull(),
+  description: text("description"),
+  durationMinutes: integer("duration_minutes").notNull(),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertServiceSchema = createInsertSchema(services).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  price: z.coerce.number().positive("Preço deve ser maior que zero"),
+  durationMinutes: z.coerce.number().positive("Duração deve ser maior que zero"),
+});
+
+export type InsertService = z.infer<typeof insertServiceSchema>;
+export type Service = typeof services.$inferSelect;
+
+// Professionals table
+export const professionals = pgTable("professionals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+  branchId: varchar("branch_id").references(() => branches.id, { onDelete: 'cascade' }),
+  name: text("name").notNull(),
+  specialty: text("specialty").notNull(),
+  email: text("email"),
+  phone: varchar("phone", { length: 20 }),
+  photoUrl: text("photo_url"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertProfessionalSchema = createInsertSchema(professionals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertProfessional = z.infer<typeof insertProfessionalSchema>;
+export type Professional = typeof professionals.$inferSelect;
+
+// Service-Professional relationship (many-to-many)
+export const serviceProfessionals = pgTable("service_professionals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  serviceId: varchar("service_id").notNull().references(() => services.id, { onDelete: 'cascade' }),
+  professionalId: varchar("professional_id").notNull().references(() => professionals.id, { onDelete: 'cascade' }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertServiceProfessionalSchema = createInsertSchema(serviceProfessionals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertServiceProfessional = z.infer<typeof insertServiceProfessionalSchema>;
+export type ServiceProfessional = typeof serviceProfessionals.$inferSelect;

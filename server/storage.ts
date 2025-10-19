@@ -98,6 +98,7 @@ export class MemStorage implements IStorage {
       id,
       password: hashedPassword,
       logoUrl: insertCompany.logoUrl || null,
+      timezone: insertCompany.timezone || "America/Sao_Paulo",
       hasBranches: branchesData && branchesData.length > 0 ? true : false,
       userType: 'company',
       createdAt: new Date(),
@@ -224,6 +225,7 @@ export class MemStorage implements IStorage {
       id,
       branchId: insertService.branchId || null,
       description: insertService.description || null,
+      isActive: insertService.isActive !== undefined ? insertService.isActive : true,
       createdAt: new Date(),
     };
     this.services.set(id, service);
@@ -287,6 +289,7 @@ export class MemStorage implements IStorage {
       email: insertProfessional.email || null,
       phone: insertProfessional.phone || null,
       photoUrl: insertProfessional.photoUrl || null,
+      isActive: insertProfessional.isActive !== undefined ? insertProfessional.isActive : true,
       createdAt: new Date(),
     };
     this.professionals.set(id, professional);

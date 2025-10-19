@@ -679,6 +679,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update professional photo with ACL
+  app.put("/api/professional-photo", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ 
+          error: "Não autenticado" 
+        });
+      }
+
+      if (!req.body.photoURL) {
+        return res.status(400).json({ 
+          error: "photoURL é obrigatório" 
+        });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.photoURL,
+        {
+          owner: req.session.companyId,
+          visibility: "public",
+        },
+      );
+
+      return res.status(200).json({
+        objectPath: objectPath,
+      });
+    } catch (error) {
+      console.error("Error setting professional photo:", error);
+      return res.status(500).json({ 
+        error: "Erro ao atualizar foto" 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

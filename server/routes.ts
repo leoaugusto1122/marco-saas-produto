@@ -975,10 +975,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Não autenticado" });
       }
 
+      const dateTime = new Date(req.body.dateTime);
+      const { professionalId, serviceId } = req.body;
+
+      // Get company configuration
+      const company = await storage.getCompany(req.session.companyId);
+      if (!company) {
+        return res.status(404).json({ error: "Empresa não encontrada" });
+      }
+
+      // Get service
+      const service = await storage.getService(serviceId);
+      if (!service) {
+        return res.status(404).json({ error: "Serviço não encontrado" });
+      }
+
+      // Validate day of week
+      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const dayOfWeek = dayNames[dateTime.getDay()];
+      const businessHours = company.businessHours as { [key: string]: { enabled: boolean; start: string; end: string; } } | null;
+      
+      if (!businessHours || !businessHours[dayOfWeek] || !businessHours[dayOfWeek].enabled) {
+        return res.status(400).json({ error: "O estabelecimento não atende neste dia." });
+      }
+
+      // Validate time within business hours
+      const { start, end } = businessHours[dayOfWeek];
+      const [startHour, startMinute] = start.split(':').map(Number);
+      const [endHour, endMinute] = end.split(':').map(Number);
+      
+      const appointmentHour = dateTime.getHours();
+      const appointmentMinute = dateTime.getMinutes();
+      const appointmentMinutes = appointmentHour * 60 + appointmentMinute;
+      const startMinutes = startHour * 60 + startMinute;
+      const endMinutes = endHour * 60 + endMinute;
+      const appointmentEndMinutes = appointmentMinutes + service.durationMinutes;
+
+      if (appointmentMinutes < startMinutes || appointmentEndMinutes > endMinutes) {
+        return res.status(400).json({ error: "Horário fora do expediente." });
+      }
+
+      // Validate minimum lead time
+      const now = new Date();
+      const minLeadTimeMinutes = company.minLeadTimeMinutes || 30;
+      const diffMinutes = (dateTime.getTime() - now.getTime()) / (1000 * 60);
+      
+      if (diffMinutes < minLeadTimeMinutes) {
+        return res.status(400).json({ 
+          error: "Horário indisponível. Respeite o tempo mínimo de antecedência." 
+        });
+      }
+
+      // Check for conflicts (same professional, same time)
+      const existingAppointments = await storage.getAppointmentsByCompanyId(req.session.companyId);
+      const hasConflict = existingAppointments.some(apt => {
+        const aptDate = new Date(apt.dateTime);
+        return (
+          apt.professionalId === professionalId &&
+          aptDate.getTime() === dateTime.getTime() &&
+          apt.status !== 'cancelado' &&
+          apt.status !== 'no_show'
+        );
+      });
+
+      if (hasConflict) {
+        return res.status(400).json({ error: "Horário já reservado. Escolha outro." });
+      }
+
       const appointment = await storage.createAppointment({
         ...req.body,
         companyId: req.session.companyId,
-        dateTime: new Date(req.body.dateTime),
+        dateTime,
         status: req.body.status || 'pendente',
       });
       
@@ -993,6 +1060,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       if (!req.session.companyId) {
         return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      // Get existing appointment
+      const existingAppointment = await storage.getAppointment(req.params.id);
+      if (!existingAppointment) {
+        return res.status(404).json({ error: "Agendamento não encontrado" });
+      }
+
+      // Get company configuration
+      const company = await storage.getCompany(req.session.companyId);
+      if (!company) {
+        return res.status(404).json({ error: "Empresa não encontrada" });
+      }
+
+      // If dateTime is being changed, validate rescheduling rules
+      if (req.body.dateTime) {
+        const newDateTime = new Date(req.body.dateTime);
+        const oldDateTime = new Date(existingAppointment.dateTime);
+
+        // Check if rescheduling is allowed
+        if (!company.allowRescheduling) {
+          return res.status(400).json({ 
+            error: "Reagendamento não permitido." 
+          });
+        }
+
+        // Check if within rescheduling limit
+        const now = new Date();
+        const reschedulingLimitHours = company.reschedulingLimitHours || 24;
+        const hoursUntilAppointment = (oldDateTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+
+        if (hoursUntilAppointment < reschedulingLimitHours) {
+          return res.status(400).json({ 
+            error: "Não é possível reagendar. O prazo limite para reagendamento expirou." 
+          });
+        }
+
+        // Validate new date/time (same as POST validations)
+        const { professionalId, serviceId } = req.body.professionalId ? req.body : existingAppointment;
+        
+        const service = await storage.getService(serviceId);
+        if (!service) {
+          return res.status(404).json({ error: "Serviço não encontrado" });
+        }
+
+        // Validate day of week
+        const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const dayOfWeek = dayNames[newDateTime.getDay()];
+        const businessHours = company.businessHours as { [key: string]: { enabled: boolean; start: string; end: string; } } | null;
+        
+        if (!businessHours || !businessHours[dayOfWeek] || !businessHours[dayOfWeek].enabled) {
+          return res.status(400).json({ error: "O estabelecimento não atende neste dia." });
+        }
+
+        // Validate time within business hours
+        const { start, end } = businessHours[dayOfWeek];
+        const [startHour, startMinute] = start.split(':').map(Number);
+        const [endHour, endMinute] = end.split(':').map(Number);
+        
+        const appointmentHour = newDateTime.getHours();
+        const appointmentMinute = newDateTime.getMinutes();
+        const appointmentMinutes = appointmentHour * 60 + appointmentMinute;
+        const startMinutes = startHour * 60 + startMinute;
+        const endMinutes = endHour * 60 + endMinute;
+        const appointmentEndMinutes = appointmentMinutes + service.durationMinutes;
+
+        if (appointmentMinutes < startMinutes || appointmentEndMinutes > endMinutes) {
+          return res.status(400).json({ error: "Horário fora do expediente." });
+        }
+
+        // Validate minimum lead time
+        const minLeadTimeMinutes = company.minLeadTimeMinutes || 30;
+        const diffMinutes = (newDateTime.getTime() - now.getTime()) / (1000 * 60);
+        
+        if (diffMinutes < minLeadTimeMinutes) {
+          return res.status(400).json({ 
+            error: "Horário indisponível. Respeite o tempo mínimo de antecedência." 
+          });
+        }
+
+        // Check for conflicts (exclude current appointment)
+        const existingAppointments = await storage.getAppointmentsByCompanyId(req.session.companyId);
+        const hasConflict = existingAppointments.some(apt => {
+          const aptDate = new Date(apt.dateTime);
+          return (
+            apt.id !== req.params.id &&
+            apt.professionalId === professionalId &&
+            aptDate.getTime() === newDateTime.getTime() &&
+            apt.status !== 'cancelado' &&
+            apt.status !== 'no_show'
+          );
+        });
+
+        if (hasConflict) {
+          return res.status(400).json({ error: "Horário já reservado. Escolha outro." });
+        }
       }
 
       // Convert dateTime string to Date object if present
@@ -1052,6 +1215,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting appointment:", error);
       return res.status(500).json({ error: "Erro ao excluir agendamento" });
+    }
+  });
+
+  // Get available time slots for appointments
+  app.get("/api/appointments/available-slots", async (req: Request, res: Response) => {
+    try {
+      if (!req.session.companyId) {
+        return res.status(401).json({ error: "Não autenticado" });
+      }
+
+      const { date, professionalId, serviceId } = req.query;
+
+      if (!date || !professionalId || !serviceId) {
+        return res.status(400).json({ 
+          error: "Parâmetros obrigatórios: date, professionalId, serviceId" 
+        });
+      }
+
+      // Get company configuration
+      const company = await storage.getCompany(req.session.companyId);
+      if (!company) {
+        return res.status(404).json({ error: "Empresa não encontrada" });
+      }
+
+      // Get service to know duration
+      const service = await storage.getService(serviceId as string);
+      if (!service) {
+        return res.status(404).json({ error: "Serviço não encontrado" });
+      }
+
+      const selectedDate = new Date(date as string);
+      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const dayOfWeek = dayNames[selectedDate.getDay()];
+      
+      // Check if day is enabled in business hours
+      const businessHours = company.businessHours as { [key: string]: { enabled: boolean; start: string; end: string; } } | null;
+      
+      if (!businessHours || !businessHours[dayOfWeek] || !businessHours[dayOfWeek].enabled) {
+        return res.status(200).json({ 
+          slots: [],
+          message: "O estabelecimento não atende neste dia." 
+        });
+      }
+
+      const { start, end } = businessHours[dayOfWeek];
+      const [startHour, startMinute] = start.split(':').map(Number);
+      const [endHour, endMinute] = end.split(':').map(Number);
+
+      // Generate time slots (every 30 minutes)
+      const slots: string[] = [];
+      const serviceDuration = service.durationMinutes;
+      
+      for (let hour = startHour; hour <= endHour; hour++) {
+        for (let minute = 0; minute < 60; minute += 30) {
+          if (hour === endHour && minute >= endMinute) break;
+          
+          // Check if slot + service duration fits within business hours
+          const slotEndMinutes = hour * 60 + minute + serviceDuration;
+          const endTimeMinutes = endHour * 60 + endMinute;
+          
+          if (slotEndMinutes <= endTimeMinutes) {
+            const timeStr = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+            slots.push(timeStr);
+          }
+        }
+      }
+
+      // Filter by minimum lead time
+      const now = new Date();
+      const minLeadTimeMinutes = company.minLeadTimeMinutes || 30;
+      
+      const availableSlots = slots.filter(timeStr => {
+        const [hour, minute] = timeStr.split(':').map(Number);
+        const slotDateTime = new Date(selectedDate);
+        slotDateTime.setHours(hour, minute, 0, 0);
+        
+        const diffMinutes = (slotDateTime.getTime() - now.getTime()) / (1000 * 60);
+        return diffMinutes >= minLeadTimeMinutes;
+      });
+
+      // Filter out occupied slots
+      const appointments = await storage.getAppointmentsByCompanyId(req.session.companyId);
+      
+      const occupiedSlots = appointments
+        .filter(apt => {
+          const aptDate = new Date(apt.dateTime);
+          return (
+            apt.professionalId === professionalId &&
+            aptDate.toDateString() === selectedDate.toDateString() &&
+            apt.status !== 'cancelado' &&
+            apt.status !== 'no_show'
+          );
+        })
+        .map(apt => {
+          const aptDate = new Date(apt.dateTime);
+          return `${String(aptDate.getHours()).padStart(2, '0')}:${String(aptDate.getMinutes()).padStart(2, '0')}`;
+        });
+
+      const finalSlots = availableSlots.filter(slot => !occupiedSlots.includes(slot));
+
+      return res.status(200).json({ 
+        slots: finalSlots,
+        businessHours: { start, end },
+        minLeadTimeMinutes
+      });
+    } catch (error) {
+      console.error("Error fetching available slots:", error);
+      return res.status(500).json({ error: "Erro ao buscar horários disponíveis" });
     }
   });
 

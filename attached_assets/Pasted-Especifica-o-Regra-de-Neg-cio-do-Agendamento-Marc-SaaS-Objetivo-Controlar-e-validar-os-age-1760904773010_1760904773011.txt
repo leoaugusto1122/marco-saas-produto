@@ -1,0 +1,150 @@
+Especificação — Regra de Negócio do Agendamento (Marcô SaaS)
+🎯 Objetivo
+
+Controlar e validar os agendamentos de forma automática, garantindo que:
+
+Nenhum agendamento ocorra fora dos horários válidos;
+
+Os dias e horários respeitem as regras configuradas pela empresa;
+
+A experiência do usuário seja fluida, exibindo apenas horários realmente disponíveis.
+
+🔧 Configurações Consideradas
+
+As seguintes configurações são definidas pela empresa na área de “Configurações → Disponibilidade” e “Configurações de Agendamento”:
+
+Configuração	Descrição	Exemplo
+Dias de funcionamento	Dias da semana em que a empresa atende	Segunda a sábado
+Horário de funcionamento	Intervalo de horário ativo para agendamentos	08:00 às 18:00
+Antecedência mínima (minutos)	Tempo mínimo antes do horário de agendamento	60 min
+Permitir reagendamento	Se o cliente pode reagendar ou não	Sim / Não
+Limite para reagendamento (horas)	Tempo mínimo antes do horário para permitir reagendar	24 horas
+⚙️ Regras de Negócio
+1️⃣ Validação de Disponibilidade — Dias e Horários
+
+Regra:
+O sistema só deve exibir dias e horários dentro do horário de funcionamento configurado.
+
+Descrição Técnica:
+
+O sistema carrega o calendário conforme os dias ativos definidos pelo estabelecimento.
+
+Os horários exibidos são limitados ao intervalo configurado (exemplo: das 08:00 às 18:00).
+
+Horários fora desse intervalo não devem aparecer para seleção.
+
+Fluxo do Usuário:
+
+O usuário abre o calendário de agendamento.
+
+Somente dias ativos (segunda a sábado, por exemplo) estão clicáveis.
+
+Ao selecionar um dia, o sistema exibe apenas horários entre 08:00 e 18:00.
+
+Validação de Erro (caso tentativa manual):
+
+“O estabelecimento não atende neste dia ou horário.”
+
+2️⃣ Validação de Antecedência Mínima
+
+Regra:
+O sistema deve respeitar a antecedência mínima configurada.
+Exemplo: antecedência = 60 minutos → usuário não pode agendar para as 12h se for 11h15.
+
+Descrição Técnica:
+
+A lista de horários deve ocultar automaticamente horários que não respeitam a antecedência mínima.
+
+Essa validação é feita com base na data e hora atual do sistema no momento da consulta.
+
+Validação Preventiva (pré-exibição):
+
+Horários que violam a antecedência não aparecem na interface.
+
+Validação Final (segurança):
+
+“Horário indisponível. Respeite o tempo mínimo de antecedência.”
+
+3️⃣ Validação de Conflito de Horário (ocupação)
+
+Regra:
+Um mesmo horário não pode ser reservado duas vezes para o mesmo profissional e serviço.
+
+Descrição Técnica:
+
+Antes de listar os horários, o sistema consulta os agendamentos existentes.
+
+Horários já ocupados são ocultados automaticamente da listagem.
+
+Em caso de tentativa de agendamento simultâneo (race condition), retorna erro.
+
+Validação Final (segurança):
+
+“Horário já reservado. Escolha outro.”
+
+4️⃣ Validação de Reagendamento
+
+Regra:
+O cliente só pode reagendar se:
+
+A empresa permite reagendamento;
+
+O reagendamento ocorre dentro do limite configurado (exemplo: até 24h antes).
+
+Descrição Técnica:
+
+O botão “Reagendar” só é exibido se a opção estiver ativada.
+
+O sistema calcula a diferença entre o horário atual e o horário agendado.
+
+Caso a diferença seja menor que o limite, o botão é ocultado e o usuário é bloqueado de reagendar.
+
+Mensagem de Erro:
+
+“Não é possível reagendar. O prazo limite para reagendamento expirou.”
+
+5️⃣ Validação ao Confirmar Agendamento (camada final)
+
+Mesmo após todos os filtros preventivos, ao clicar em Confirmar Agendamento, o sistema realiza uma validação final server-side para garantir consistência:
+
+Validação	Ação em caso de falha
+Dia não ativo no calendário	Exibir erro “O estabelecimento não atende neste dia.”
+Horário fora do expediente	Exibir erro “Horário fora do expediente.”
+Violação de antecedência mínima	Exibir erro “Horário indisponível. Respeite o tempo mínimo de antecedência.”
+Horário já reservado	Exibir erro “Horário já reservado. Escolha outro.”
+🧠 Lógica de Filtragem (Resumo Operacional)
+
+Carregar configurações da empresa:
+
+Dias e horários ativos;
+
+Antecedência mínima;
+
+Permissão de reagendamento.
+
+Gerar lista de horários disponíveis:
+
+Apenas dias e horários ativos;
+
+Excluir horários que violem antecedência mínima;
+
+Excluir horários já ocupados.
+
+Renderizar horários válidos na interface.
+
+Confirmar agendamento → rodar validações finais server-side.
+
+🧩 Exemplos Práticos
+Cenário	Configuração	Resultado Esperado
+Hoje é terça-feira e a empresa só atende de segunda a sexta	Usuário tenta agendar domingo	Sistema bloqueia o dia e exibe: “O estabelecimento não atende neste dia.”
+Empresa funciona das 08h às 18h	Usuário tenta marcar 19h	Horário não aparece na lista.
+Antecedência mínima = 60 min	Agora são 11h, usuário tenta 11h30	Horário não aparece.
+Profissional já tem agendamento às 10h	Usuário tenta agendar o mesmo horário	Horário é ocultado da lista.
+Limite de reagendamento = 24h	Faltam 2h pro agendamento	Botão “Reagendar” fica desabilitado.
+💬 Mensagens Padrão de Feedback
+Situação	Mensagem
+Fora do expediente	“Horário fora do expediente.”
+Antecedência violada	“Horário indisponível. Respeite o tempo mínimo de antecedência.”
+Dia fechado	“O estabelecimento não atende neste dia.”
+Horário ocupado	“Horário já reservado. Escolha outro.”
+Reagendamento fora do limite	“Não é possível reagendar. O prazo limite expirou.”

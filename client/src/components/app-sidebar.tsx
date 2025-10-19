@@ -45,12 +45,12 @@ const menuItems = [
     items: [
       {
         title: "Serviços",
-        url: "/dashboard/servicos",
+        url: "/dashboard/gestao/servicos",
         icon: Package,
       },
       {
         title: "Profissionais",
-        url: "/dashboard/profissionais",
+        url: "/dashboard/gestao/profissionais",
         icon: UserCheck,
       },
     ],

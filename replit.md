@@ -22,7 +22,25 @@ I prefer detailed explanations and an iterative development approach. Ask before
 - **User Authentication**: Streamlined company registration, login, logout, and a robust password reset flow with email integration.
 - **Company & Branch Management**: Simplified company registration, post-registration branch management with full CRUD operations, and the ability to enable/disable branches.
 - **Service & Professional Management**: CRUD operations for managing services and professionals, including image uploads for both.
-- **Client Management**: Full CRUD API and UI for client management, including search by CPF/CNPJ.
+- **Client Management**: Complete client management module with:
+    - Full CRUD operations (Create, Read, Update, Delete)
+    - **Schema**: Extended with birthDate, notes, branchId, isActive fields
+    - **API Features**:
+        - Logical deletion (isActive flag) instead of physical deletion
+        - Client search and filtering by active/inactive status
+        - CPF/CNPJ lookup endpoint for auto-population during appointment creation
+        - Client appointment history endpoint (`/api/clients/:id/appointments`)
+        - Duplicate validation by CPF/CNPJ on create
+    - **UI Features**:
+        - Searchable table with columns: Name, CPF/CNPJ, Phone, Email, Last Appointment, Status, Actions
+        - Advanced search by name, CPF, phone, or email
+        - CRUD modal with all validations (CPF/CNPJ format, optional email)
+        - Automatic CPF/CNPJ lookup for existing clients
+        - History drawer showing complete appointment timeline with status
+        - CPF/CNPJ field disabled during edit (prevents duplicate issues)
+        - Actions: View History, Edit, Inactivate (with confirmation)
+        - Real-time cache invalidation for smooth UX
+        - Comprehensive feedback messages
 - **Appointments Module**:
     - Comprehensive appointment scheduling with status tracking (pendente, confirmado, reagendamento, cancelado, no_show).
     - Four-step wizard for creating new appointments, including client identification, service/professional selection, date/time picker, and confirmation.

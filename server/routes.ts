@@ -283,16 +283,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         used: false,
       });
 
-      // TODO: Send email with reset link
-      // For now, we'll just log it (email integration will be set up later)
-      const resetLink = `${req.protocol}://${req.get('host')}/reset-password?token=${token}`;
-      console.log("Password reset link:", resetLink);
-      console.log("Email would be sent to:", email);
+      // Send email with reset link
+      const { sendPasswordResetEmail } = await import("./emailService");
+      try {
+        await sendPasswordResetEmail(company.email, token);
+      } catch (emailError) {
+        console.error("Failed to send reset email:", emailError);
+        // In development, still log the link for testing
+        if (process.env.NODE_ENV === 'development') {
+          const resetLink = `${req.protocol}://${req.get('host')}/reset-password?token=${token}`;
+          console.log("Password reset link (dev mode):", resetLink);
+        }
+      }
 
       return res.status(200).json({ 
-        message: "Se o e-mail existir, um link de redefinição será enviado",
-        // In development, include the link for testing
-        ...(process.env.NODE_ENV === 'development' && { resetLink })
+        message: "Se o e-mail existir, um link de redefinição será enviado"
       });
     } catch (error) {
       console.error("Forgot password error:", error);

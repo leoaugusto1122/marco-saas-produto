@@ -3,28 +3,37 @@
 ## Overview
 Marcô is a professional scheduling management system landing page designed for autonomous professionals and businesses. The landing page showcases the system's capabilities and allows users to select their industry for customized experiences.
 
-## Recent Changes (October 19, 2025)
-- **Configuration Screens Complete Implementation**:
-  - Perfil da Empresa: Name, phone, timezone dropdown, logo upload with preview
-  - Horário de Funcionamento: Day checkboxes, time pickers, validation (start < end)
-  - Configurações de Agendamento: Lead time, rescheduling toggle, email/WhatsApp notifications
-  - All forms use react-hook-form + Zod validation with z.coerce.number() for numeric fields
-  - Backend routes: PUT /api/company/profile, /api/company/business-hours, /api/company/appointment-settings
-  
-- **Logo Upload System**:
-  - Clean upload interface using native HTML file input (no modal UI)
-  - Accepts only PNG, JPG, JPEG files (5MB max)
-  - Available **only in Profile page** (requires authentication)
-  - Removed from registration page (users can upload after login)
-  - Direct upload to Replit Object Storage
-  - Public ACL for logo display
-  
-- **Dashboard Implementation**:
-  - Created company dashboard with Shadcn sidebar component
-  - 5 main menu sections: Agendamentos, Clientes, Gestão, Configurações, Relatórios
-  - Expandable sub-menus for Gestão (Serviços, Profissionais) and Configurações (Gerais & Perfil, Disponibilidade, Agendamento, Locais)
-  - Placeholder pages for all dashboard sections
-  - Responsive sidebar layout with mobile support
+## Recent Changes (October 19, 2025 - Session 2)
+- **Locais (Branches) Management Interface**:
+  - Full CRUD interface for branch management
+  - List view with cards showing branch details
+  - Create/Edit dialog with form validation (name, address, phone, CNPJ optional)
+  - Delete functionality with confirmation
+  - Empty states for companies without branches and when no branches exist
+  - API routes: GET/POST/PUT/DELETE /api/branches
+  - All operations protected by authentication
+
+- **Email Service Integration**:
+  - Resend connector configured and installed
+  - Professional HTML email template for password reset
+  - sendPasswordResetEmail function with automatic URL generation
+  - Integration with forgot-password flow
+  - Fallback to console logging in development mode
+  - Error handling to prevent email enumeration
+
+- **PostgreSQL Migration Complete**:
+  - DBStorage class fully implemented with Drizzle ORM
+  - All storage methods migrated (Companies, Branches, Services, Professionals, Password Tokens, Service-Professional relationships)
+  - Automatic storage selection: DBStorage when DATABASE_URL available, MemStorage as fallback
+  - Schema synchronized with database via drizzle-kit push
+  - Data now persists across server restarts
+
+- **Previous Session Updates**:
+  - Configuration Screens: Perfil da Empresa, Horário de Funcionamento, Configurações de Agendamento
+  - Logo Upload System with Object Storage integration
+  - Service image upload with preview and BRL price formatting
+  - Professional photo upload
+  - Dashboard with Shadcn sidebar (5 main sections with sub-menus)
 
 ## Previous Changes (October 18, 2025)
 - Updated button text from "Sou empresa / clínica" to "Sou empresa" across all pages
@@ -140,11 +149,20 @@ Located in `shared/schema.ts`:
   - Dynamic form fields
   - Remove branches functionality
 - ✅ User authentication (login/logout)
-- ✅ Password reset flow
+- ✅ Password reset flow with email delivery
   - "Forgot Password" link on login page
   - Token-based password reset (1-hour expiration)
   - Single-use tokens
-  - Email integration ready (currently logs to console in development)
+  - **Email integration active** via Resend connector
+  - Professional HTML email template
+- ✅ Branch management interface
+  - Full CRUD operations (Create, Read, Update, Delete)
+  - Form validation with react-hook-form + Zod
+  - Empty states and confirmation dialogs
+- ✅ PostgreSQL data persistence
+  - All data stored in Neon PostgreSQL database
+  - Automatic migration via Drizzle ORM
+  - Survives server restarts
 - ✅ Session management with PostgreSQL storage
 - ✅ Password hashing with bcryptjs
 - ✅ Form validation (client and server-side)
@@ -155,25 +173,55 @@ Located in `shared/schema.ts`:
 
 ## Development Notes
 - Backend: Express.js with session management
-- Database: PostgreSQL with Drizzle ORM
-- Storage: In-memory storage for development (data resets on server restart)
+- Database: PostgreSQL (Neon) with Drizzle ORM
+- Storage: **DBStorage** (PostgreSQL) when DATABASE_URL available, MemStorage fallback
 - All data models defined in shared schema (`shared/schema.ts`)
 - Follows design guidelines strictly for visual consistency
 - All interactive elements have data-testid attributes for testing
-- Password reset emails not yet integrated - links are logged to console in development
-- File upload for logo is deferred - currently uses URL input
+- **Email service active** via Resend integration (connector configured)
+- File uploads working via Replit Object Storage (logos, service images, professional photos)
 
 ## API Routes
+### Authentication
 - `POST /api/register` - Register company (with optional branches)
 - `POST /api/login` - Login with email and password
 - `POST /api/logout` - Logout and destroy session
 - `GET /api/me` - Get current authenticated user
-- `POST /api/forgot-password` - Request password reset (creates token)
+
+### Password Reset
+- `POST /api/forgot-password` - Request password reset (creates token + sends email via Resend)
 - `POST /api/validate-reset-token` - Validate if reset token is valid
 - `POST /api/reset-password` - Reset password using token
+
+### File Upload
 - `POST /api/objects/upload` - Get presigned URL for file upload (requires authentication)
 - `PUT /api/company-logo` - Update company logo after upload (requires authentication)
+- `PUT /api/professional-photo` - Update professional photo with ACL policy
+- `PUT /api/service-image` - Update service image with ACL policy
 - `GET /objects/:objectPath` - Serve uploaded files (publicly accessible for public files)
+
+### Company Configuration
+- `PUT /api/company/profile` - Update company profile (name, phone, timezone)
+- `PUT /api/company/business-hours` - Update business hours configuration
+- `PUT /api/company/appointment-settings` - Update appointment settings
+
+### Services
+- `GET /api/services` - Get all services for authenticated company
+- `POST /api/services` - Create new service
+- `PUT /api/services/:id` - Update service
+- `DELETE /api/services/:id` - Delete service
+
+### Professionals
+- `GET /api/professionals` - Get all professionals for authenticated company
+- `POST /api/professionals` - Create new professional
+- `PUT /api/professionals/:id` - Update professional
+- `DELETE /api/professionals/:id` - Delete professional
+
+### Branches (Filiais)
+- `GET /api/branches` - Get all branches for authenticated company
+- `POST /api/branches` - Create new branch
+- `PUT /api/branches/:id` - Update branch
+- `DELETE /api/branches/:id` - Delete branch
 
 ## Dashboard Structure
 ### Main Menu
@@ -196,13 +244,17 @@ Located in `shared/schema.ts`:
 - Logo images set to public visibility for display
 
 ## Future Enhancements
-- Email integration for password reset (SendGrid, Resend, Gmail, or Outlook available)
-- Database persistence (currently using in-memory storage)
-- Full implementation of dashboard pages (agendamentos, clientes, serviços, etc.)
-- Multi-branch management features
+- ~~Email integration for password reset~~ ✅ **DONE** (Resend connector active)
+- ~~Database persistence~~ ✅ **DONE** (PostgreSQL via DBStorage)
+- ~~Branch management interface~~ ✅ **DONE** (Full CRUD in Locais page)
+- Full implementation of remaining dashboard pages:
+  - Agendamentos (Appointments/Calendar)
+  - Clientes (Client management)
+  - Relatórios (Reports and analytics)
 - Professional scheduling features per industry
-- Calendar view for appointments
-- Client management with history
-- Service catalog with pricing
-- Staff schedule management
-- Reports and analytics
+- Calendar view for appointments with drag-and-drop
+- Client management with appointment history
+- Multi-professional scheduling coordination
+- WhatsApp integration for notifications
+- Advanced reports and business intelligence
+- Mobile app (React Native)

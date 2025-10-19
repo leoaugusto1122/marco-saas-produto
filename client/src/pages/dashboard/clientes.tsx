@@ -17,13 +17,25 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertClientSchema, type InsertClient, type Client, type Branch, type Appointment } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Search, History, Pencil, Trash2, Calendar, User, Phone, Mail, FileText } from "lucide-react";
+import { Plus, Search, History, Pencil, Trash2, Calendar, User, Phone, Mail, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+
+type PaginatedResponse<T> = {
+  data: T[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
 
 export default function Clientes() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageLimit] = useState(10);
   const [clientDialogOpen, setClientDialogOpen] = useState(false);
   const [historySheetOpen, setHistorySheetOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -31,10 +43,13 @@ export default function Clientes() {
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [cpfSearching, setCpfSearching] = useState(false);
 
-  // Fetch clients
-  const { data: clients = [], isLoading } = useQuery<Client[]>({
-    queryKey: ["/api/clients"],
+  // Fetch clients with pagination
+  const { data: clientsResponse, isLoading } = useQuery<PaginatedResponse<Client>>({
+    queryKey: ["/api/clients", { page: currentPage, limit: pageLimit }],
   });
+
+  const clients = clientsResponse?.data ?? [];
+  const pagination = clientsResponse?.pagination;
 
   // Fetch branches for dropdown
   const { data: branches = [] } = useQuery<Branch[]>({
@@ -138,7 +153,7 @@ export default function Clientes() {
     }
   };
 
-  // Filter clients by search term
+  // Filter clients by search term (client-side for current page)
   const filteredClients = useMemo(() => {
     if (!searchTerm) return clients;
     
@@ -150,6 +165,12 @@ export default function Clientes() {
       (client.email && client.email.toLowerCase().includes(search))
     );
   }, [clients, searchTerm]);
+
+  // Reset to page 1 when search changes
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
 
   // Get last appointment date for client (to be implemented with actual data)
   const getLastAppointmentDate = (clientId: string) => {
@@ -255,7 +276,7 @@ export default function Clientes() {
           <Input
             placeholder="Buscar por nome, CPF, telefone ou e-mail..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="pl-10"
             data-testid="input-search-client"
           />
@@ -333,6 +354,42 @@ export default function Clientes() {
             )}
           </TableBody>
         </Table>
+
+        {/* Pagination Controls */}
+        {pagination && pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between px-4 py-4 border-t">
+            <div className="text-sm text-muted-foreground">
+              Mostrando {((pagination.page - 1) * pagination.limit) + 1} a{' '}
+              {Math.min(pagination.page * pagination.limit, pagination.total)} de{' '}
+              {pagination.total} clientes
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                data-testid="button-prev-page"
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Anterior
+              </Button>
+              <div className="text-sm text-muted-foreground">
+                Página {pagination.page} de {pagination.totalPages}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage + 1)}
+                disabled={currentPage >= pagination.totalPages}
+                data-testid="button-next-page"
+              >
+                Próximo
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Client Dialog (Create/Edit) */}

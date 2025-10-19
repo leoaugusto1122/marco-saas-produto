@@ -857,7 +857,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Não autenticado" });
       }
 
-      const { includeInactive } = req.query;
+      const { includeInactive, page = '1', limit = '10' } = req.query;
+      const pageNum = parseInt(page as string);
+      const limitNum = parseInt(limit as string);
+      const offset = (pageNum - 1) * limitNum;
+
       const clients = await storage.getClientsByCompanyId(req.session.companyId);
       
       // Filter out inactive clients unless explicitly requested
@@ -865,7 +869,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? clients 
         : clients.filter(c => c.isActive);
       
-      return res.status(200).json(filteredClients);
+      // Apply pagination
+      const paginatedClients = filteredClients.slice(offset, offset + limitNum);
+      
+      return res.status(200).json({
+        data: paginatedClients,
+        pagination: {
+          page: pageNum,
+          limit: limitNum,
+          total: filteredClients.length,
+          totalPages: Math.ceil(filteredClients.length / limitNum)
+        }
+      });
     } catch (error) {
       console.error("Error fetching clients:", error);
       return res.status(500).json({ error: "Erro ao buscar clientes" });

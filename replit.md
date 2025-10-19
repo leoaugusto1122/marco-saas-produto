@@ -27,6 +27,14 @@ I prefer detailed explanations and an iterative development approach. Ask before
     - Comprehensive appointment scheduling with status tracking (pendente, confirmado, reagendamento, cancelado, no_show).
     - Four-step wizard for creating new appointments, including client identification, service/professional selection, date/time picker, and confirmation.
     - UI with status filter tabs, date filters, sorting options, and inline status changes.
+    - **Business Rules Enforcement**:
+        - Business hours validation: Only shows available time slots during configured business hours per day of the week
+        - Minimum lead time validation: Enforces minimum advance booking time (configurable in minutes)
+        - Conflict detection: Prevents double-booking of professionals at the same date/time
+        - Rescheduling rules: Validates if rescheduling is allowed and enforces rescheduling time limits
+        - Branch-specific availability: Filters available slots based on selected branch's business hours
+        - Dynamic slot calculation: API endpoint `/api/appointments/available-slots` calculates and returns only truly available time slots
+        - Edit mode support: Excludes current appointment from conflict checks when editing to preserve original time slot
 - **Data Persistence**: All data stored in PostgreSQL using Drizzle ORM.
 - **File Uploads**: Integration with Replit Object Storage for logos, service images, and professional photos with ACL policies.
 - **Responsive Design**: All interfaces are responsive across mobile, tablet, and desktop.

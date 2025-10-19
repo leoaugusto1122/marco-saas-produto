@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertCompanySchema, insertServiceSchema, insertProfessionalSchema } from "@shared/schema";
+import { insertCompanySchema, insertServiceSchema, insertProfessionalSchema, type InsertService, type InsertProfessional } from "@shared/schema";
 import bcrypt from "bcryptjs";
 import { fromZodError } from "zod-validation-error";
 import { randomBytes } from "crypto";
@@ -541,10 +541,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { professionalIds, ...serviceData } = req.body;
       const validatedData = insertServiceSchema.parse(serviceData);
 
-      const service = await storage.createService({
+      const serviceWithCompany = {
         ...validatedData,
         companyId: req.session.companyId,
-      }, professionalIds);
+      } as InsertService;
+
+      const service = await storage.createService(serviceWithCompany, professionalIds);
       const professionalIdsResult = await storage.getServiceProfessionals(service.id);
 
       return res.status(201).json({ ...service, professionalIds: professionalIdsResult });
@@ -643,10 +645,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { serviceIds, ...professionalData } = req.body;
       const validatedData = insertProfessionalSchema.parse(professionalData);
 
-      const professional = await storage.createProfessional({
+      const professionalWithCompany = {
         ...validatedData,
         companyId: req.session.companyId,
-      }, serviceIds);
+      } as InsertProfessional;
+
+      const professional = await storage.createProfessional(professionalWithCompany, serviceIds);
       const serviceIdsResult = await storage.getProfessionalServices(professional.id);
 
       return res.status(201).json({ ...professional, serviceIds: serviceIdsResult });

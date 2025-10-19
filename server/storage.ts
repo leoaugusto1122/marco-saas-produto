@@ -271,6 +271,7 @@ export class MemStorage implements IStorage {
     const service: Service = {
       ...insertService,
       id,
+      companyId: insertService.companyId,
       branchId: insertService.branchId || null,
       description: insertService.description || null,
       imageUrl: insertService.imageUrl || null,
@@ -335,6 +336,7 @@ export class MemStorage implements IStorage {
     const professional: Professional = {
       ...insertProfessional,
       id,
+      companyId: insertProfessional.companyId,
       branchId: insertProfessional.branchId || null,
       email: insertProfessional.email || null,
       phone: insertProfessional.phone || null,

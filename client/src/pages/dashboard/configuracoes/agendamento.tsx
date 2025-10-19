@@ -19,6 +19,7 @@ import { Save, Bell, Mail, MessageSquare } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useEffect } from "react";
 
 const appointmentSchema = z.object({
   minLeadTimeMinutes: z.coerce.number().min(0, "Deve ser maior ou igual a 0"),
@@ -71,6 +72,20 @@ export default function ConfiguracaoAgendamento() {
     },
   });
 
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        minLeadTimeMinutes: user.minLeadTimeMinutes ?? 30,
+        allowRescheduling: user.allowRescheduling ?? true,
+        reschedulingLimitHours: user.reschedulingLimitHours ?? 24,
+        emailNotificationsEnabled: user.emailNotificationsEnabled ?? true,
+        emailNotificationMinutes: user.emailNotificationMinutes ?? 60,
+        whatsappNotificationsEnabled: user.whatsappNotificationsEnabled ?? false,
+        whatsappNotificationMinutes: user.whatsappNotificationMinutes ?? 60,
+      });
+    }
+  }, [user, form]);
+
   const onSubmit = (data: AppointmentFormData) => {
     updateSettingsMutation.mutate(data);
   };
@@ -84,18 +99,6 @@ export default function ConfiguracaoAgendamento() {
         </div>
       </div>
     );
-  }
-
-  if (user && form.formState.defaultValues?.minLeadTimeMinutes === 30) {
-    form.reset({
-      minLeadTimeMinutes: user.minLeadTimeMinutes ?? 30,
-      allowRescheduling: user.allowRescheduling ?? true,
-      reschedulingLimitHours: user.reschedulingLimitHours ?? 24,
-      emailNotificationsEnabled: user.emailNotificationsEnabled ?? true,
-      emailNotificationMinutes: user.emailNotificationMinutes ?? 60,
-      whatsappNotificationsEnabled: user.whatsappNotificationsEnabled ?? false,
-      whatsappNotificationMinutes: user.whatsappNotificationMinutes ?? 60,
-    });
   }
 
   return (

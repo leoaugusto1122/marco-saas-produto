@@ -52,7 +52,7 @@ export default function Locais() {
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertBranch) => {
-      return await apiRequest("/api/branches", "POST", data);
+      return await apiRequest("POST", "/api/branches", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/branches"] });
@@ -62,9 +62,10 @@ export default function Locais() {
       setIsDialogOpen(false);
       form.reset();
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Erro ao criar filial",
+        description: error?.message || "Ocorreu um erro ao criar a filial",
         variant: "destructive",
       });
     },
@@ -72,13 +73,7 @@ export default function Locais() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<InsertBranch> }) => {
-      const response = await fetch(`/api/branches/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) throw new Error("Failed to update branch");
-      return response.json();
+      return await apiRequest("PUT", `/api/branches/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/branches"] });
@@ -89,9 +84,10 @@ export default function Locais() {
       setEditingBranch(null);
       form.reset();
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Erro ao atualizar filial",
+        description: error?.message || "Ocorreu um erro ao atualizar a filial",
         variant: "destructive",
       });
     },
@@ -99,11 +95,7 @@ export default function Locais() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/branches/${id}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) throw new Error("Failed to delete branch");
-      return response.status === 204 ? null : response.json();
+      return await apiRequest("DELETE", `/api/branches/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/branches"] });
@@ -111,9 +103,10 @@ export default function Locais() {
         title: "Filial excluída com sucesso!",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Erro ao excluir filial",
+        description: error?.message || "Ocorreu um erro ao excluir a filial",
         variant: "destructive",
       });
     },

@@ -779,6 +779,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         companyId: req.session.companyId,
       });
+      
       return res.status(201).json(branch);
     } catch (error) {
       console.error("Error creating branch:", error);
